@@ -138,6 +138,20 @@ admin_teleport_rover = MDB.Command(
     short_description="[ADMIN] Teleport the rover; (0, 0) returns it to the starting pose (facilitator only)",
 )
 
+admin_reset_demo = MDB.Command(
+    system=admin_system,
+    name="admin_reset_demo",
+    arguments=[],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_reset_demo",
+            short_description="Command name identifier",
+        ),
+    ],
+    short_description="[ADMIN] Reset the Pragyaan demo and keep mission history (facilitator only)",
+)
+
 battery_percentage_arg = MDB.IntegerArgument(
     name="battery_percentage",
     signed=False,

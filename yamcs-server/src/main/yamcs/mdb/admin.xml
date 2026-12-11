@@ -46,6 +46,19 @@ See https://docs.yamcs.org/pymdb/
         <DefaultSignificance consequenceLevel="normal"/>
         <VerifierSet/>
       </MetaCommand>
+      <MetaCommand name="admin_reset_demo" abstract="false" shortDescription="[ADMIN] Reset the Pragyaan demo and keep mission history (facilitator only)">
+        <CommandContainer name="admin_reset_demo">
+          <EntryList>
+            <FixedValueEntry binaryValue="61646d696e5f72657365745f64656d6f" sizeInBits="128" name="command_name" shortDescription="Command name identifier">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+          </EntryList>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet/>
+      </MetaCommand>
       <MetaCommand name="admin_set_battery_percentage" abstract="false" shortDescription="[ADMIN] Set battery percentage (facilitator only)">
         <ArgumentList>
           <Argument name="battery_percentage" argumentTypeRef="admin_set_battery_percentage__battery_percentage" shortDescription="Target battery percentage"/>
