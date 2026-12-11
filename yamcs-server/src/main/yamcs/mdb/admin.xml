@@ -16,6 +16,18 @@ See https://docs.yamcs.org/pymdb/
           <ValidRange minInclusive="0" maxInclusive="100"/>
         </ValidRangeSet>
       </IntegerArgumentType>
+      <FloatArgumentType name="admin_teleport_rover__x" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">m</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatArgumentType>
+      <FloatArgumentType name="admin_teleport_rover__y" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">m</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+      </FloatArgumentType>
       <BooleanArgumentType name="admin_water_detection__trigger_water_detection" initialValue="True" zeroStringValue="False" oneStringValue="True">
         <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
       </BooleanArgumentType>
@@ -46,6 +58,33 @@ See https://docs.yamcs.org/pymdb/
               </LocationInContainerInBits>
             </FixedValueEntry>
             <ArgumentRefEntry argumentRef="battery_percentage" shortDescription="Battery percentage argument">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet/>
+      </MetaCommand>
+      <MetaCommand name="admin_teleport_rover" abstract="false" shortDescription="[ADMIN] Teleport the rover; (0, 0) returns it to the starting pose (facilitator only)">
+        <ArgumentList>
+          <Argument name="x" argumentTypeRef="admin_teleport_rover__x" shortDescription="X offset from the lander along the world axis"/>
+          <Argument name="y" argumentTypeRef="admin_teleport_rover__y" shortDescription="Y offset from the lander along the world axis"/>
+        </ArgumentList>
+        <CommandContainer name="admin_teleport_rover">
+          <EntryList>
+            <FixedValueEntry binaryValue="61646d696e5f74656c65706f72745f726f766572" sizeInBits="160" name="command_name" shortDescription="Command name identifier">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <ArgumentRefEntry argumentRef="x" shortDescription="X offset argument">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="y" shortDescription="Y offset argument">
               <LocationInContainerInBits referenceLocation="previousEntry">
                 <FixedValue>0</FixedValue>
               </LocationInContainerInBits>
