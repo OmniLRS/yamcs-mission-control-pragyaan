@@ -770,6 +770,92 @@
       "pluginVersion": "12.1.1",
       "title": "",
       "type": "text"
+    },
+    {
+      "datasource": {
+        "type": "jaops-yamcs-datasource",
+        "uid": "bfcecar8hnym8c"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 3,
+        "x": 0,
+        "y": 24
+      },
+      "id": 43,
+      "options": {
+        "commandForms": {
+          "admin_teleport_rover0": {
+            "arguments": {
+              "x": 0,
+              "y": 0
+            },
+            "label": "Teleport to spawn"
+          }
+        }
+      },
+      "pluginVersion": "1.0.0",
+      "targets": [
+        {
+          "asVariable": true,
+          "command": "/Admin/admin_teleport_rover",
+          "datasource": {
+            "type": "jaops-yamcs-datasource",
+            "uid": "df76fq85bmha8f"
+          },
+          "endpoint": "workshop_realtime",
+          "endpointVariable": "$endpoint_variable",
+          "refId": "A",
+          "type": "commanding"
+        }
+      ],
+      "title": "",
+      "type": "jaops-commanding-panel"
+    },
+    {
+      "datasource": {
+        "type": "jaops-yamcs-datasource",
+        "uid": "bfcecar8hnym8c"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 2,
+        "w": 3,
+        "x": 3,
+        "y": 24
+      },
+      "id": 44,
+      "options": {
+        "commandForms": {
+          "admin_reset_demo0": {
+            "label": "Reset demo"
+          }
+        }
+      },
+      "pluginVersion": "1.0.0",
+      "targets": [
+        {
+          "asVariable": true,
+          "command": "/Admin/admin_reset_demo",
+          "datasource": {
+            "type": "jaops-yamcs-datasource",
+            "uid": "df76fq85bmha8f"
+          },
+          "endpoint": "workshop_realtime",
+          "endpointVariable": "$endpoint_variable",
+          "refId": "A",
+          "type": "commanding"
+        }
+      ],
+      "title": "",
+      "type": "jaops-commanding-panel"
     }
   ],
   "preload": false,

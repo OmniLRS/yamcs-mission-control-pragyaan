@@ -100,6 +100,58 @@ admin_inject_fault = MDB.Command(
     short_description="[ADMIN] Inject a system fault (facilitator only)",
 )
 
+teleport_x_arg = MDB.FloatArgument(
+    name="x",
+    bits=32,
+    short_description="X offset from the lander along the world axis",
+    units="m",
+    encoding=MDB.FloatEncoding(bits=32),
+)
+
+teleport_y_arg = MDB.FloatArgument(
+    name="y",
+    bits=32,
+    short_description="Y offset from the lander along the world axis",
+    units="m",
+    encoding=MDB.FloatEncoding(bits=32),
+)
+
+admin_teleport_rover = MDB.Command(
+    system=admin_system,
+    name="admin_teleport_rover",
+    arguments=[teleport_x_arg, teleport_y_arg],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_teleport_rover",
+            short_description="Command name identifier",
+        ),
+        MDB.ArgumentEntry(
+            argument=teleport_x_arg,
+            short_description="X offset argument",
+        ),
+        MDB.ArgumentEntry(
+            argument=teleport_y_arg,
+            short_description="Y offset argument",
+        ),
+    ],
+    short_description="[ADMIN] Teleport the rover; (0, 0) returns it to the starting pose (facilitator only)",
+)
+
+admin_reset_demo = MDB.Command(
+    system=admin_system,
+    name="admin_reset_demo",
+    arguments=[],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_reset_demo",
+            short_description="Command name identifier",
+        ),
+    ],
+    short_description="[ADMIN] Reset the Pragyaan demo and keep mission history (facilitator only)",
+)
+
 battery_percentage_arg = MDB.IntegerArgument(
     name="battery_percentage",
     signed=False,
