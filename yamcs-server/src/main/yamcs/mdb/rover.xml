@@ -10,57 +10,132 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">%</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0" maxInclusive="100"/>
       </IntegerParameterType>
       <FloatParameterType name="battery_voltage" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">V</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
+      <AggregateParameterType name="ccsds_packet_id">
+        <MemberList>
+          <Member name="version" typeRef="ccsds_packet_id__version"/>
+          <Member name="type" typeRef="ccsds_packet_id__type">
+            <LongDescription>
+Used to distinguish telemetry (or reporting) packets from
+telecommand (or requesting) packets.
+
+Note that some systems, notably the International Space System,
+use a different convention where 0=core and 1=payload.
+</LongDescription>
+          </Member>
+          <Member name="secondary_header" typeRef="ccsds_packet_id__secondary_header"/>
+          <Member name="apid" typeRef="ccsds_packet_id__apid"/>
+        </MemberList>
+      </AggregateParameterType>
+      <IntegerParameterType name="ccsds_packet_id__version" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="3" encoding="unsigned"/>
+      </IntegerParameterType>
+      <EnumeratedParameterType name="ccsds_packet_id__type">
+        <IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="TM"/>
+          <Enumeration value="1" label="TC"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <BooleanParameterType name="ccsds_packet_id__secondary_header" zeroStringValue="Not Present" oneStringValue="Present">
+        <IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+      </BooleanParameterType>
+      <IntegerParameterType name="ccsds_packet_id__apid" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="11" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="ccsds_packet_length" signed="false" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">Octets</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <AggregateParameterType name="ccsds_packet_sequence">
+        <MemberList>
+          <Member name="group_flags" typeRef="ccsds_packet_sequence__group_flags"/>
+          <Member name="source_sequence_count" typeRef="ccsds_packet_sequence__source_sequence_count"/>
+        </MemberList>
+      </AggregateParameterType>
+      <EnumeratedParameterType name="ccsds_packet_sequence__group_flags">
+        <IntegerDataEncoding sizeInBits="2" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="Continuation"/>
+          <Enumeration value="1" label="First"/>
+          <Enumeration value="2" label="Last"/>
+          <Enumeration value="3" label="Standalone"/>
+        </EnumerationList>
+      </EnumeratedParameterType>
+      <IntegerParameterType name="ccsds_packet_sequence__source_sequence_count" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="14" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="ccsds_time_seconds" signed="false" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">s</Unit>
+        </UnitSet>
+        <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
+      <IntegerParameterType name="ccsds_time_subseconds" signed="false" sizeInBits="16">
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerParameterType>
       <FloatParameterType name="current_draw_apxs" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="current_draw_camera" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="current_draw_eps" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="current_draw_motor_controller" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="current_draw_neutron_spectrometer" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="current_draw_obc" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="current_draw_radio" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <EnumeratedParameterType name="go_nogo">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <EnumerationList>
           <Enumeration value="0" label="NOGO"/>
           <Enumeration value="1" label="GO"/>
@@ -77,16 +152,19 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">m/s^2</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <FloatParameterType name="imu_accelerometer__ay" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">m/s^2</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <FloatParameterType name="imu_accelerometer__az" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">m/s^2</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <AggregateParameterType name="imu_gyroscope">
         <MemberList>
@@ -99,16 +177,19 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">rad/s</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <FloatParameterType name="imu_gyroscope__gy" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">rad/s</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <FloatParameterType name="imu_gyroscope__gz" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">rad/s</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <AggregateParameterType name="imu_gyroscope_deg">
         <MemberList>
@@ -143,18 +224,21 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">rad</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-3.1416" maxInclusive="3.1416"/>
       </FloatParameterType>
       <FloatParameterType name="imu_orientation__pitch" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">rad</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-3.1416" maxInclusive="3.1416"/>
       </FloatParameterType>
       <FloatParameterType name="imu_orientation__yaw" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">rad</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-3.1416" maxInclusive="3.1416"/>
       </FloatParameterType>
       <AggregateParameterType name="imu_orientation_deg">
@@ -195,6 +279,7 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <ArrayParameterType name="motor_encoder" arrayTypeRef="motor_encoder__el">
@@ -213,33 +298,39 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">counts</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0" maxInclusive="1024"/>
       </IntegerParameterType>
       <IntegerParameterType name="neutron_counts" signed="true" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">counts</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="32" encoding="twosComplement" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0"/>
       </IntegerParameterType>
       <IntegerParameterType name="obc_cpu_usage" signed="false" sizeInBits="8">
         <UnitSet>
           <Unit form="calibrated">%</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0" maxInclusive="100"/>
       </IntegerParameterType>
       <IntegerParameterType name="obc_disk_usage" signed="false" sizeInBits="8">
         <UnitSet>
           <Unit form="calibrated">%</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0" maxInclusive="100"/>
       </IntegerParameterType>
       <IntegerParameterType name="obc_ram_usage" signed="false" sizeInBits="8">
         <UnitSet>
           <Unit form="calibrated">%</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0" maxInclusive="100"/>
       </IntegerParameterType>
       <EnumeratedParameterType name="obc_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <EnumerationList>
           <Enumeration value="0" label="OFF"/>
           <Enumeration value="1" label="BOOT"/>
@@ -254,6 +345,7 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">s</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <AggregateParameterType name="pose_ground_truth">
@@ -273,16 +365,19 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">m</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <FloatParameterType name="pose_ground_truth__position__y" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">m</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <FloatParameterType name="pose_ground_truth__position__z" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">m</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatParameterType>
       <AggregateParameterType name="pose_ground_truth__orientation">
         <MemberList>
@@ -293,23 +388,29 @@ See https://docs.yamcs.org/pymdb/
         </MemberList>
       </AggregateParameterType>
       <FloatParameterType name="pose_ground_truth__orientation__w" sizeInBits="32">
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-1.0" maxInclusive="1.0"/>
       </FloatParameterType>
       <FloatParameterType name="pose_ground_truth__orientation__x" sizeInBits="32">
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-1.0" maxInclusive="1.0"/>
       </FloatParameterType>
       <FloatParameterType name="pose_ground_truth__orientation__y" sizeInBits="32">
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-1.0" maxInclusive="1.0"/>
       </FloatParameterType>
       <FloatParameterType name="pose_ground_truth__orientation__z" sizeInBits="32">
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-1.0" maxInclusive="1.0"/>
       </FloatParameterType>
       <IntegerParameterType name="radio_rssi" signed="true" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">dBm</Unit>
         </UnitSet>
+        <IntegerDataEncoding sizeInBits="32" encoding="twosComplement" byteOrder="mostSignificantByteFirst"/>
       </IntegerParameterType>
       <EnumeratedParameterType name="solar_panel_state">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
         <EnumerationList>
           <Enumeration value="0" label="STOWED"/>
           <Enumeration value="1" label="DEPLOYED"/>
@@ -319,164 +420,582 @@ See https://docs.yamcs.org/pymdb/
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="temperature_bottom" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="temperature_elec_box" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="temperature_front" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="temperature_left" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="temperature_right" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="temperature_top" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">C</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="-273.15"/>
       </FloatParameterType>
       <FloatParameterType name="total_current_in" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
       <FloatParameterType name="total_current_out" sizeInBits="32">
         <UnitSet>
           <Unit form="calibrated">A</Unit>
         </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
         <ValidRange validRangeAppliesToCalibrated="true" minInclusive="0.0"/>
       </FloatParameterType>
     </ParameterTypeSet>
     <ParameterSet>
       <Parameter name="battery_charge" parameterTypeRef="battery_charge" shortDescription="Battery charge percentage">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="battery_voltage" parameterTypeRef="battery_voltage" shortDescription="Battery voltage">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_packet_id" parameterTypeRef="ccsds_packet_id" shortDescription="First word of the primary CCSDS header">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_packet_length" parameterTypeRef="ccsds_packet_length">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_packet_sequence" parameterTypeRef="ccsds_packet_sequence" shortDescription="Second word of the primary CCSDS header">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_time_seconds" parameterTypeRef="ccsds_time_seconds" shortDescription="Packet generation time: seconds since 1970-01-01 UTC">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
+      </Parameter>
+      <Parameter name="ccsds_time_subseconds" parameterTypeRef="ccsds_time_subseconds" shortDescription="Packet generation time: fraction of a second, in units of 1/65536 s">
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_apxs" parameterTypeRef="current_draw_apxs" shortDescription="Current consumed by Alpha Particle X-ray Spectrometer">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_camera" parameterTypeRef="current_draw_camera" shortDescription="Current consumed by Camera system">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_eps" parameterTypeRef="current_draw_eps" shortDescription="Current consumed by Electric Power System">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_motor_controller" parameterTypeRef="current_draw_motor_controller" shortDescription="Current consumed by Motor Controller">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_neutron_spectrometer" parameterTypeRef="current_draw_neutron_spectrometer" shortDescription="Current consumed by Neutron Spectrometer">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_obc" parameterTypeRef="current_draw_obc" shortDescription="Current consumed by On-Board Computer">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="current_draw_radio" parameterTypeRef="current_draw_radio" shortDescription="Current consumed by Radio system">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="go_nogo" parameterTypeRef="go_nogo" shortDescription="Current GO/NOGO mission status">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="imu_accelerometer" parameterTypeRef="imu_accelerometer" shortDescription="Accelerometer data with x, y, z components">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="imu_gyroscope" parameterTypeRef="imu_gyroscope" shortDescription="Gyroscope data with x, y, z components">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="imu_gyroscope_deg" parameterTypeRef="imu_gyroscope_deg" shortDescription="imu_gyroscope converted to deg/s">
         <ParameterProperties dataSource="derived" persistence="true"/>
       </Parameter>
       <Parameter name="imu_orientation" parameterTypeRef="imu_orientation" shortDescription="Orientation data with roll, pitch, and yaw">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="imu_orientation_deg" parameterTypeRef="imu_orientation_deg" shortDescription="imu_orientation converted to deg">
         <ParameterProperties dataSource="derived" persistence="true"/>
       </Parameter>
       <Parameter name="motor_current" parameterTypeRef="motor_current" shortDescription="Array of motor current readings for the six wheels">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="motor_encoder" parameterTypeRef="motor_encoder" shortDescription="Array of motor encoder positions for the six wheels">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="neutron_counts" parameterTypeRef="neutron_counts" shortDescription="Neutron spectrometer counts">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="obc_cpu_usage" parameterTypeRef="obc_cpu_usage" shortDescription="On-Board Computer CPU usage">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="obc_disk_usage" parameterTypeRef="obc_disk_usage" shortDescription="On-Board Computer disk usage">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="obc_ram_usage" parameterTypeRef="obc_ram_usage" shortDescription="On-Board Computer RAM usage">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="obc_state" parameterTypeRef="obc_state" shortDescription="On-Board Computer state">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="obc_uptime" parameterTypeRef="obc_uptime" shortDescription="On-Board Computer uptime">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="pose_ground_truth" parameterTypeRef="pose_ground_truth" shortDescription="Ground truth pose with position and orientation">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="radio_rssi" parameterTypeRef="radio_rssi" shortDescription="Radio signal strength indicator">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="solar_panel_state" parameterTypeRef="solar_panel_state" shortDescription="Deployment state of the solar panel">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_back" parameterTypeRef="temperature_back" shortDescription="Back temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_bottom" parameterTypeRef="temperature_bottom" shortDescription="Bottom temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_elec_box" parameterTypeRef="temperature_elec_box" shortDescription="Electronics box temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_front" parameterTypeRef="temperature_front" shortDescription="Front temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_left" parameterTypeRef="temperature_left" shortDescription="Left temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_right" parameterTypeRef="temperature_right" shortDescription="Right temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="temperature_top" parameterTypeRef="temperature_top" shortDescription="Top temperature in Celsius">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="total_current_in" parameterTypeRef="total_current_in" shortDescription="Total current flowing into the system">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
       <Parameter name="total_current_out" parameterTypeRef="total_current_out" shortDescription="Total current flowing out of the system">
-        <ParameterProperties dataSource="local" persistence="true"/>
+        <ParameterProperties dataSource="telemetered" persistence="true"/>
       </Parameter>
     </ParameterSet>
+    <ContainerSet>
+      <SequenceContainer name="ccsds_space_packet" abstract="true" shortDescription="CCSDS 133.0-B-1 Space Packet">
+        <LongDescription>
+Represents a Space Packet as defined in CCSDS 133.0-B-1
+
+The first 6 bytes of a Space Packet are known as the
+&quot;Primary Header&quot;.
+</LongDescription>
+        <BinaryEncoding>
+          <SizeInBits>
+            <FixedValue>48</FixedValue>
+          </SizeInBits>
+        </BinaryEncoding>
+        <EntryList>
+          <ParameterRefEntry parameterRef="ccsds_packet_id">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ccsds_packet_sequence">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ccsds_packet_length">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+      </SequenceContainer>
+      <SequenceContainer name="tm_hk" abstract="false" shortDescription="Housekeeping: OBC, mission status, solar panel, radio (APID 100)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="obc_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="obc_cpu_usage">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="obc_ram_usage">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="obc_disk_usage">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="obc_uptime">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="go_nogo">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="solar_panel_state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="radio_rssi">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>100</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_motors" abstract="false" shortDescription="Motors (APID 104)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="motor_current">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="motor_encoder">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>104</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_nav" abstract="false" shortDescription="Navigation: ground truth pose and IMU (APID 103)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="pose_ground_truth">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="imu_accelerometer">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="imu_gyroscope">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="imu_orientation">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>103</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_neutron" abstract="false" shortDescription="Neutron spectrometer (APID 105)">
+        <EntryList>
+          <ParameterRefEntry parameterRef="neutron_counts">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>105</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_packet" abstract="true" shortDescription="OmniLRS rover TM packet: CCSDS primary header and 6-byte generation time">
+        <BinaryEncoding>
+          <SizeInBits>
+            <FixedValue>96</FixedValue>
+          </SizeInBits>
+        </BinaryEncoding>
+        <EntryList>
+          <ParameterRefEntry parameterRef="ccsds_time_seconds">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="ccsds_time_subseconds">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="ccsds_space_packet"/>
+      </SequenceContainer>
+      <SequenceContainer name="tm_power" abstract="false" shortDescription="Power (APID 101)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="battery_charge">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="battery_voltage">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="total_current_in">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="total_current_out">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_obc">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_motor_controller">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_neutron_spectrometer">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_apxs">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_camera">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_radio">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="current_draw_eps">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>101</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_streaming_NavCam_left" abstract="false" shortDescription="NavCam_left streaming telemetry (APID 110)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="camera/NavCam_left/streaming/state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_left/streaming/bandwidth">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_left/streaming/packets_sent">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_left/streaming/packets_lost">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_left/streaming/decode_errors">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>110</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_streaming_NavCam_right" abstract="false" shortDescription="NavCam_right streaming telemetry (APID 111)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="camera/NavCam_right/streaming/state">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_right/streaming/bandwidth">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_right/streaming/packets_sent">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_right/streaming/packets_lost">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="camera/NavCam_right/streaming/decode_errors">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>111</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+      <SequenceContainer name="tm_thermal" abstract="false" shortDescription="Thermal (APID 102)">
+        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <EntryList>
+          <ParameterRefEntry parameterRef="temperature_front">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="temperature_back">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="temperature_left">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="temperature_right">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="temperature_top">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="temperature_bottom">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+          <ParameterRefEntry parameterRef="temperature_elec_box">
+            <LocationInContainerInBits referenceLocation="previousEntry">
+              <FixedValue>0</FixedValue>
+            </LocationInContainerInBits>
+          </ParameterRefEntry>
+        </EntryList>
+        <BaseContainer containerRef="tm_packet">
+          <RestrictionCriteria>
+            <BooleanExpression>
+              <Condition>
+                <ParameterInstanceRef parameterRef="ccsds_packet_id/apid" useCalibratedValue="true"/>
+                <ComparisonOperator>==</ComparisonOperator>
+                <Value>102</Value>
+              </Condition>
+            </BooleanExpression>
+          </RestrictionCriteria>
+        </BaseContainer>
+      </SequenceContainer>
+    </ContainerSet>
     <AlgorithmSet>
       <CustomAlgorithm name="imu_gyroscope_to_deg" shortDescription="Convert imu_gyroscope from radians to deg/s">
         <AncillaryDataSet>
@@ -512,7 +1031,71 @@ See https://docs.yamcs.org/pymdb/
       </CustomAlgorithm>
     </AlgorithmSet>
   </TelemetryMetaData>
-  <CommandMetaData/>
+  <CommandMetaData>
+    <ArgumentTypeSet>
+      <BooleanArgumentType name="ccsds_space_packet__ccsds_secondary_header" zeroStringValue="Not Present" oneStringValue="Present">
+        <IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+      </BooleanArgumentType>
+      <IntegerArgumentType name="ccsds_space_packet__ccsds_apid" signed="false" sizeInBits="32">
+        <IntegerDataEncoding sizeInBits="11" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
+      </IntegerArgumentType>
+    </ArgumentTypeSet>
+    <MetaCommandSet>
+      <MetaCommand name="ccsds_space_packet" abstract="true" shortDescription="CCSDS 133.0-B-1 Space Packet">
+        <LongDescription>
+Represents a Space Packet as defined in CCSDS 133.0-B-1
+
+The first 6 bytes of a Space Packet are known as the
+&quot;Primary Header&quot;.
+</LongDescription>
+        <ArgumentList>
+          <Argument name="ccsds_secondary_header" argumentTypeRef="ccsds_space_packet__ccsds_secondary_header"/>
+          <Argument name="ccsds_apid" argumentTypeRef="ccsds_space_packet__ccsds_apid"/>
+        </ArgumentList>
+        <CommandContainer name="ccsds_space_packet">
+          <EntryList>
+            <FixedValueEntry binaryValue="00" sizeInBits="3" name="ccsds_version">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <FixedValueEntry binaryValue="01" sizeInBits="1" name="ccsds_type">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <ArgumentRefEntry argumentRef="ccsds_secondary_header">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="ccsds_apid">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <FixedValueEntry binaryValue="03" sizeInBits="2" name="ccsds_group_flags">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <FixedValueEntry binaryValue="0000" sizeInBits="14" name="ccsds_source_sequence_count" shortDescription="Value set by Yamcs during link post-processing">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <FixedValueEntry binaryValue="0000" sizeInBits="16" name="ccsds_packet_length" shortDescription="Value set by Yamcs during link post-processing">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+          </EntryList>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet/>
+      </MetaCommand>
+    </MetaCommandSet>
+  </CommandMetaData>
   <SpaceSystem name="camera" shortDescription="Camera control TMTC">
     <TelemetryMetaData/>
     <CommandMetaData>
@@ -787,11 +1370,13 @@ See https://docs.yamcs.org/pymdb/
               <UnitSet>
                 <Unit form="calibrated">bit/s</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <IntegerParameterType name="decode_errors" signed="false" sizeInBits="32">
               <UnitSet>
                 <Unit form="calibrated">counts</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <StringParameterType name="name"/>
             <IntegerParameterType name="number" signed="false" sizeInBits="32"/>
@@ -799,13 +1384,16 @@ See https://docs.yamcs.org/pymdb/
               <UnitSet>
                 <Unit form="calibrated">counts</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <IntegerParameterType name="packets_sent" signed="false" sizeInBits="16">
               <UnitSet>
                 <Unit form="calibrated">counts</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <EnumeratedParameterType name="state">
+              <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
               <EnumerationList>
                 <Enumeration value="0" label="OFF"/>
                 <Enumeration value="1" label="ON"/>
@@ -817,10 +1405,10 @@ See https://docs.yamcs.org/pymdb/
           </ParameterTypeSet>
           <ParameterSet>
             <Parameter name="bandwidth" parameterTypeRef="bandwidth" shortDescription="Rolling encoded H.264 bitrate of the NavCam_left stream">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="decode_errors" parameterTypeRef="decode_errors" shortDescription="Cumulative NavCam_left streaming H.264 decode errors">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="name" parameterTypeRef="name" shortDescription="Friendly name for the NavCam_left streaming capture">
               <ParameterProperties dataSource="local" persistence="true"/>
@@ -829,13 +1417,13 @@ See https://docs.yamcs.org/pymdb/
               <ParameterProperties dataSource="local" persistence="true"/>
             </Parameter>
             <Parameter name="packets_lost" parameterTypeRef="packets_lost" shortDescription="Cumulative NavCam_left streaming packets lost, wraps to 0 after 65535">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="packets_sent" parameterTypeRef="packets_sent" shortDescription="Cumulative NavCam_left streaming packets sent, wraps to 0 after 65535">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="state" parameterTypeRef="state" shortDescription="NavCam_left streaming pipeline state">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="url_full" parameterTypeRef="url_full" shortDescription="External URL for NavCam_left streaming captures">
               <ParameterProperties dataSource="local" persistence="true"/>
@@ -890,11 +1478,13 @@ See https://docs.yamcs.org/pymdb/
               <UnitSet>
                 <Unit form="calibrated">bit/s</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <IntegerParameterType name="decode_errors" signed="false" sizeInBits="32">
               <UnitSet>
                 <Unit form="calibrated">counts</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="32" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <StringParameterType name="name"/>
             <IntegerParameterType name="number" signed="false" sizeInBits="32"/>
@@ -902,13 +1492,16 @@ See https://docs.yamcs.org/pymdb/
               <UnitSet>
                 <Unit form="calibrated">counts</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <IntegerParameterType name="packets_sent" signed="false" sizeInBits="16">
               <UnitSet>
                 <Unit form="calibrated">counts</Unit>
               </UnitSet>
+              <IntegerDataEncoding sizeInBits="16" encoding="unsigned" byteOrder="mostSignificantByteFirst"/>
             </IntegerParameterType>
             <EnumeratedParameterType name="state">
+              <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
               <EnumerationList>
                 <Enumeration value="0" label="OFF"/>
                 <Enumeration value="1" label="ON"/>
@@ -920,10 +1513,10 @@ See https://docs.yamcs.org/pymdb/
           </ParameterTypeSet>
           <ParameterSet>
             <Parameter name="bandwidth" parameterTypeRef="bandwidth" shortDescription="Rolling encoded H.264 bitrate of the NavCam_right stream">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="decode_errors" parameterTypeRef="decode_errors" shortDescription="Cumulative NavCam_right streaming H.264 decode errors">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="name" parameterTypeRef="name" shortDescription="Friendly name for the NavCam_right streaming capture">
               <ParameterProperties dataSource="local" persistence="true"/>
@@ -932,13 +1525,13 @@ See https://docs.yamcs.org/pymdb/
               <ParameterProperties dataSource="local" persistence="true"/>
             </Parameter>
             <Parameter name="packets_lost" parameterTypeRef="packets_lost" shortDescription="Cumulative NavCam_right streaming packets lost, wraps to 0 after 65535">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="packets_sent" parameterTypeRef="packets_sent" shortDescription="Cumulative NavCam_right streaming packets sent, wraps to 0 after 65535">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="state" parameterTypeRef="state" shortDescription="NavCam_right streaming pipeline state">
-              <ParameterProperties dataSource="local" persistence="true"/>
+              <ParameterProperties dataSource="telemetered" persistence="true"/>
             </Parameter>
             <Parameter name="url_full" parameterTypeRef="url_full" shortDescription="External URL for NavCam_right streaming captures">
               <ParameterProperties dataSource="local" persistence="true"/>

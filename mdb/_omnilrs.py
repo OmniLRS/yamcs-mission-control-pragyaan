@@ -21,8 +21,8 @@ ROBOT = "pragyaan"
 CONTROLLER = "pragyaan-controller"
 
 
-def parse_args(description: str) -> argparse.Namespace:
-    """--omnilrs-root, --robot and --controller of a generator."""
+def parse_args(description: str, tm_local_flag: bool = False) -> argparse.Namespace:
+    """--omnilrs-root, --robot and --controller of a generator, and --tm-local if tm_local_flag."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--omnilrs-root",
@@ -33,6 +33,14 @@ def parse_args(description: str) -> argparse.Namespace:
     parser.add_argument(
         "--controller", default=CONTROLLER, help=f"cfg/controller/<controller>.yaml (default: {CONTROLLER})"
     )
+    if tm_local_flag:
+        # TODO: remove this fallback once the CCSDS TM link is stable
+        parser.add_argument(
+            "--tm-local",
+            action="store_true",
+            help="define the rover TM as local parameters set over the HTTP API (OmniLRS tm_transport: http, "
+            "tmtc_mock), instead of telemetered parameters decoded from CCSDS packets on the udp-in link",
+        )
     return parser.parse_args()
 
 
@@ -77,6 +85,11 @@ def load_cameras(root: str, robot: str = ROBOT) -> list:
 def load_yamcs_tmtc(root: str, controller: str = CONTROLLER) -> dict:
     """The yamcs_tmtc section of cfg/controller/<controller>.yaml (non-camera buckets)."""
     return _load_yaml(root, "controller", f"{controller}.yaml")["robots_settings"]["yamcs_tmtc"]
+
+
+def load_yamcs_mode(root: str) -> dict:
+    """The instance_conf of cfg/mode/Yamcs.yaml (Yamcs address, nginx URL, link ports)."""
+    return _load_yaml(root, "mode", "Yamcs.yaml")["instance_conf"]
 
 
 def _load_enums(root: str, robot: str):

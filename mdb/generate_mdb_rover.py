@@ -1,14 +1,29 @@
 import yamcs.pymdb as MDB
 
-from _mdb_cli import write_image_buckets, write_mdb
-from _omnilrs import load_cameras, load_naming, load_streaming_fields, load_yamcs_tmtc, omnilrs_root, parse_args
+from _mdb_cli import write_image_buckets, write_mdb, write_streaming_imagery
+from _omnilrs import (
+    load_cameras,
+    load_naming,
+    load_streaming_fields,
+    load_yamcs_mode,
+    load_yamcs_tmtc,
+    omnilrs_root,
+    parse_args,
+)
 
-args = parse_args("Generate the rover MDB XML from the OmniLRS robot definition.")
+args = parse_args("Generate the rover MDB XML from the OmniLRS robot definition.", tm_local_flag=True)
 root = omnilrs_root(args.omnilrs_root)
 naming = load_naming(root)
 cameras = load_cameras(root, args.robot)
 yamcs_tmtc = load_yamcs_tmtc(root, args.controller)
 streaming_fields = load_streaming_fields(root, args.robot)
+
+# Rover TM reaches Yamcs as CCSDS Space Packets on the udp-in link (see "TM data link" below): the parameters are
+# telemetered, with a data encoding, and decoded from the packet containers.
+# TODO: remove this fallback once the CCSDS TM link is stable.
+# With --tm-local they are local (software-set) parameters instead, without encodings or containers, set over the
+# HTTP API (OmniLRS tm_transport: http, tmtc_mock/telemetry/generate_tm.py).
+TM_SOURCE = MDB.DataSource.LOCAL if args.tm_local else MDB.DataSource.TELEMETERED
 
 rover = MDB.System("Rover")
 
@@ -38,7 +53,7 @@ neutron_counts = MDB.IntegerParameter(
     signed=True,
     minimum=0,
     bits=32,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Neutron spectrometer counts",
     units="counts",
 )
@@ -56,7 +71,7 @@ obc_state = MDB.EnumeratedParameter(
         (5, "SAFE"),
         (6, "ERROR"),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="On-Board Computer state",
 )
 
@@ -67,7 +82,7 @@ obc_cpu_usage = MDB.IntegerParameter(
     bits=8,
     minimum=0,
     maximum=100,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="On-Board Computer CPU usage",
     units="%",
 )
@@ -79,7 +94,7 @@ obc_ram_usage = MDB.IntegerParameter(
     bits=8,
     minimum=0,
     maximum=100,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="On-Board Computer RAM usage",
     units="%",
 )
@@ -91,7 +106,7 @@ obc_disk_usage = MDB.IntegerParameter(
     bits=8,
     minimum=0,
     maximum=100,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="On-Board Computer disk usage",
     units="%",
 )
@@ -101,7 +116,7 @@ obc_uptime = MDB.FloatParameter(
     name="obc_uptime",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="On-Board Computer uptime",
     units="s",
 )
@@ -114,7 +129,7 @@ go_nogo = MDB.EnumeratedParameter(
         (0, "NOGO"),
         (1, "GO"),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current GO/NOGO mission status",
 )
 
@@ -125,7 +140,7 @@ solar_panel_state = MDB.EnumeratedParameter(
         (0, "STOWED"),
         (1, "DEPLOYED"),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Deployment state of the solar panel",
 )
 
@@ -194,7 +209,7 @@ pose_ground_truth = MDB.AggregateParameter(
             short_description="3D orientation as quaternion (w, x, y, z)",
         ),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Ground truth pose with position and orientation",
 )
 
@@ -230,7 +245,7 @@ orientation = MDB.AggregateParameter(
             units="rad",
         ),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Orientation data with roll, pitch, and yaw",
 )
 
@@ -254,7 +269,7 @@ accelerometer = MDB.AggregateParameter(
             units="m/s^2",
         ),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Accelerometer data with x, y, z components",
 )
 
@@ -278,7 +293,7 @@ gyroscope = MDB.AggregateParameter(
             units="rad/s",
         ),
     ],
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Gyroscope data with x, y, z components",
 )
 
@@ -363,7 +378,7 @@ def streaming_parameter(system, name, camera):
                 (0, "OFF"),
                 (1, "ON"),
             ],
-            data_source=MDB.DataSource.LOCAL,
+            data_source=TM_SOURCE,
             short_description=f"{camera} streaming pipeline state",
         )
     # 0 is valid: OmniLRS sends the bandwidth from startup, and it stays 0 until the first frame is encoded.
@@ -373,7 +388,7 @@ def streaming_parameter(system, name, camera):
             name=name,
             signed=False,
             bits=32,
-            data_source=MDB.DataSource.LOCAL,
+            data_source=TM_SOURCE,
             short_description=f"Rolling encoded H.264 bitrate of the {camera} stream",
             units="bit/s",
         )
@@ -385,7 +400,7 @@ def streaming_parameter(system, name, camera):
             name=name,
             signed=False,
             bits=16,
-            data_source=MDB.DataSource.LOCAL,
+            data_source=TM_SOURCE,
             short_description=f"Cumulative {camera} streaming {name.replace('_', ' ')}, wraps to 0 after 65535",
             units="counts",
         )
@@ -395,7 +410,7 @@ def streaming_parameter(system, name, camera):
             name=name,
             signed=False,
             bits=32,
-            data_source=MDB.DataSource.LOCAL,
+            data_source=TM_SOURCE,
             short_description=f"Cumulative {camera} streaming H.264 decode errors",
             units="counts",
         )
@@ -403,6 +418,7 @@ def streaming_parameter(system, name, camera):
 
 
 meta_systems = {}  # yamcs_naming.meta_path -> space system
+streaming_parameters = {}  # rgba camera name -> its streaming telemetry parameters, in STREAMING_FIELDS order
 for camera in cameras:
     camera_name = camera.name
     camera_system = subsystem_at(
@@ -419,9 +435,10 @@ for camera in cameras:
             image_meta_parameter(meta_systems[path], field, captures)
 
     if camera.has_type("rgba"):
+        streaming_parameters[camera_name] = []
         for field in streaming_fields:
             path, name = naming.streaming_param(camera_name, field).rsplit("/", 1)
-            streaming_parameter(meta_systems[path], name, camera_name)
+            streaming_parameters[camera_name].append(streaming_parameter(meta_systems[path], name, camera_name))
 
 # Camera APXS image metadata
 images_apxs_url_storage = MDB.StringParameter(
@@ -467,7 +484,7 @@ motor_current = MDB.ArrayParameter(
     name="motor_current",
     data_type=MDB.FloatDataType(bits=32, units="A", minimum=0.0),
     length=6,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Array of motor current readings for the six wheels",
 )
 
@@ -476,7 +493,7 @@ motor_encoder = MDB.ArrayParameter(
     name="motor_encoder",
     data_type=MDB.IntegerDataType(signed=False, bits=16, minimum=0, maximum=1024, units="counts"),
     length=6,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Array of motor encoder positions for the six wheels",
 )
 
@@ -486,7 +503,7 @@ radio_rssi = MDB.IntegerParameter(
     name="radio_rssi",
     signed=True,
     bits=32,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Radio signal strength indicator",
     units="dBm",
 )
@@ -497,7 +514,7 @@ temperature_front = MDB.FloatParameter(
     name="temperature_front",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Front temperature in Celsius",
     units="C",
 )
@@ -507,7 +524,7 @@ temperature_back = MDB.FloatParameter(
     name="temperature_back",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Back temperature in Celsius",
     units="C",
 )
@@ -517,7 +534,7 @@ temperature_left = MDB.FloatParameter(
     name="temperature_left",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Left temperature in Celsius",
     units="C",
 )
@@ -527,7 +544,7 @@ temperature_right = MDB.FloatParameter(
     name="temperature_right",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Right temperature in Celsius",
     units="C",
 )
@@ -537,7 +554,7 @@ temperature_top = MDB.FloatParameter(
     name="temperature_top",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Top temperature in Celsius",
     units="C",
 )
@@ -547,7 +564,7 @@ temperature_bottom = MDB.FloatParameter(
     name="temperature_bottom",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Bottom temperature in Celsius",
     units="C",
 )
@@ -557,7 +574,7 @@ temperature_elec_box = MDB.FloatParameter(
     name="temperature_elec_box",
     bits=32,
     minimum=-273.15,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Electronics box temperature in Celsius",
     units="C",
 )
@@ -568,7 +585,7 @@ battery_voltage = MDB.FloatParameter(
     name="battery_voltage",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Battery voltage",
     units="V",
 )
@@ -580,7 +597,7 @@ battery_charge = MDB.IntegerParameter(
     bits=8,
     minimum=0,
     maximum=100,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Battery charge percentage",
     units="%",
 )
@@ -590,7 +607,7 @@ total_current_in = MDB.FloatParameter(
     name="total_current_in",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Total current flowing into the system",
     units="A",
 )
@@ -600,7 +617,7 @@ total_current_out = MDB.FloatParameter(
     name="total_current_out",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Total current flowing out of the system",
     units="A",
 )
@@ -610,7 +627,7 @@ current_draw_obc = MDB.FloatParameter(
     name="current_draw_obc",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by On-Board Computer",
     units="A",
 )
@@ -620,7 +637,7 @@ current_draw_motor_controller = MDB.FloatParameter(
     name="current_draw_motor_controller",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by Motor Controller",
     units="A",
 )
@@ -630,7 +647,7 @@ current_draw_neutron_spectrometer = MDB.FloatParameter(
     name="current_draw_neutron_spectrometer",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by Neutron Spectrometer",
     units="A",
 )
@@ -640,7 +657,7 @@ current_draw_apxs = MDB.FloatParameter(
     name="current_draw_apxs",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by Alpha Particle X-ray Spectrometer",
     units="A",
 )
@@ -650,7 +667,7 @@ current_draw_camera = MDB.FloatParameter(
     name="current_draw_camera",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by Camera system",
     units="A",
 )
@@ -660,7 +677,7 @@ current_draw_radio = MDB.FloatParameter(
     name="current_draw_radio",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by Radio system",
     units="A",
 )
@@ -670,10 +687,163 @@ current_draw_eps = MDB.FloatParameter(
     name="current_draw_eps",
     bits=32,
     minimum=0.0,
-    data_source=MDB.DataSource.LOCAL,
+    data_source=TM_SOURCE,
     short_description="Current consumed by Electric Power System",
     units="A",
 )
+
+#####################################
+#### TM data link: CCSDS packets ####
+#####################################
+# OmniLRS sends the rover TM as CCSDS Space Packets (CCSDS 133.0-B) over UDP to the udp-in link
+# (etc/yamcs.workshop.yaml, CfsPacketPreprocessor). Every packet is big-endian:
+#   primary header    6 bytes   version 0, type TM, secondary header flag 1, APID; standalone sequence flags,
+#                               14-bit source sequence count per APID; packet data length (total length - 7)
+#   secondary header  6 bytes   generation time: uint32 seconds + uint16 1/65536 s since 1970-01-01 UTC
+#   user data                   the parameters of the packet container below, in order, with their encodings
+# OmniLRS reads these containers from the server MDB at startup and encodes the packets from them, so this section is
+# the single definition of the packet layout. A packet is only sent once all its parameters have a value.
+
+# APID of every packet; streaming packets take STREAMING_APID_BASE + the index of the rgba camera in the robot yaml
+TM_APIDS = {
+    "tm_hk": 100,
+    "tm_power": 101,
+    "tm_thermal": 102,
+    "tm_nav": 103,
+    "tm_motors": 104,
+    "tm_neutron": 105,
+}
+STREAMING_APID_BASE = 110
+
+# Expected time between two packets, for the expiry of the values in Yamcs (OmniLRS sends every tm_transmission)
+TM_RATE = yamcs_tmtc["intervals"]["tm_transmission"]
+
+
+def add_encoding(data_type):
+    """Give `data_type` (a parameter, a member or an array element type) and all its members a big-endian encoding
+    of its own size: integers and floats as their bits, enumerations as uint8."""
+    if isinstance(data_type, MDB.AggregateDataType):
+        for member in data_type.members:
+            add_encoding(member)
+    elif isinstance(data_type, MDB.ArrayDataType):
+        add_encoding(data_type.data_type)
+    elif isinstance(data_type, MDB.IntegerDataType):
+        scheme = MDB.IntegerEncodingScheme.TWOS_COMPLEMENT if data_type.signed else MDB.IntegerEncodingScheme.UNSIGNED
+        data_type.encoding = MDB.IntegerEncoding(bits=data_type.bits, scheme=scheme)
+    elif isinstance(data_type, MDB.FloatDataType):
+        data_type.encoding = MDB.FloatEncoding(bits=data_type.bits)
+    elif isinstance(data_type, MDB.EnumeratedDataType):
+        data_type.encoding = MDB.uint8_t
+    else:
+        raise ValueError(f"no TM encoding for {data_type.__class__.__name__}")
+
+
+if not args.tm_local:
+    ccsds = MDB.ccsds.add_ccsds_header(rover)
+
+    tm_time_seconds = MDB.IntegerParameter(
+        system=rover,
+        name="ccsds_time_seconds",
+        signed=False,
+        bits=32,
+        encoding=MDB.uint32_t,
+        units="s",
+        short_description="Packet generation time: seconds since 1970-01-01 UTC",
+    )
+    tm_time_subseconds = MDB.IntegerParameter(
+        system=rover,
+        name="ccsds_time_subseconds",
+        signed=False,
+        bits=16,
+        encoding=MDB.uint16_t,
+        short_description="Packet generation time: fraction of a second, in units of 1/65536 s",
+    )
+    tm_packet = MDB.Container(
+        system=rover,
+        name="tm_packet",
+        base=ccsds.tm_container,
+        abstract=True,
+        entries=[MDB.ParameterEntry(tm_time_seconds), MDB.ParameterEntry(tm_time_subseconds)],
+        bits=8 * 12,
+        short_description="OmniLRS rover TM packet: CCSDS primary header and 6-byte generation time",
+    )
+
+    def tm_container(name, apid, parameters, short_description, rate=TM_RATE):
+        for parameter in parameters:
+            add_encoding(parameter)
+        return MDB.Container(
+            system=rover,
+            name=name,
+            base=tm_packet,
+            condition=MDB.eq(ccsds.tm_apid, apid),
+            entries=[MDB.ParameterEntry(parameter) for parameter in parameters],
+            rate=rate,
+            short_description=f"{short_description} (APID {apid})",
+        )
+
+    tm_container(
+        "tm_hk",
+        TM_APIDS["tm_hk"],
+        [
+            obc_state,
+            obc_cpu_usage,
+            obc_ram_usage,
+            obc_disk_usage,
+            obc_uptime,
+            go_nogo,
+            solar_panel_state,
+            radio_rssi,
+        ],
+        "Housekeeping: OBC, mission status, solar panel, radio",
+    )
+    tm_container(
+        "tm_power",
+        TM_APIDS["tm_power"],
+        [
+            battery_charge,
+            battery_voltage,
+            total_current_in,
+            total_current_out,
+            current_draw_obc,
+            current_draw_motor_controller,
+            current_draw_neutron_spectrometer,
+            current_draw_apxs,
+            current_draw_camera,
+            current_draw_radio,
+            current_draw_eps,
+        ],
+        "Power",
+    )
+    tm_container(
+        "tm_thermal",
+        TM_APIDS["tm_thermal"],
+        [
+            temperature_front,
+            temperature_back,
+            temperature_left,
+            temperature_right,
+            temperature_top,
+            temperature_bottom,
+            temperature_elec_box,
+        ],
+        "Thermal",
+    )
+    tm_container(
+        "tm_nav",
+        TM_APIDS["tm_nav"],
+        [pose_ground_truth, accelerometer, gyroscope, orientation],
+        "Navigation: ground truth pose and IMU",
+    )
+    tm_container("tm_motors", TM_APIDS["tm_motors"], [motor_current, motor_encoder], "Motors")
+    # Only sent while the neutron spectrometer is on: no expected rate, its values do not expire
+    tm_container("tm_neutron", TM_APIDS["tm_neutron"], [neutron_counts], "Neutron spectrometer", rate=None)
+    for index, (camera_name, parameters) in enumerate(streaming_parameters.items()):
+        tm_container(
+            f"tm_streaming_{camera_name}",
+            STREAMING_APID_BASE + index,
+            parameters,
+            f"{camera_name} streaming telemetry",
+        )
 
 ######################
 #### Telecommands ####
@@ -1168,4 +1338,17 @@ write_mdb(rover, "rover")
 write_image_buckets(
     [name for name, _ in naming.image_buckets(cameras, yamcs_tmtc)],
     prefix=naming.BUCKET_PREFIX,
+)
+
+# ==================================
+# Streaming imagery (etc/yamcs.workshop.yaml)
+# ==================================
+# OmniLRS sends the streaming images as CCSDS packets on the imagery-in link, one APID per rgba camera; the
+# StreamingImageryService stores them in the camera's streaming bucket and sets the image metadata parameters, with
+# the same URLs as the images OmniLRS uploads itself (address and url_full_nginx of its cfg/mode/Yamcs.yaml).
+yamcs_mode = load_yamcs_mode(root)
+write_streaming_imagery(
+    naming.streaming_imagery_apids(cameras),
+    url_full=f"http://{yamcs_mode['address']}",
+    url_full_nginx=yamcs_mode["url_full_nginx"],
 )

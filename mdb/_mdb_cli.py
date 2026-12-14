@@ -24,15 +24,44 @@ def write_mdb(system, name: str) -> None:
     print(f"Wrote {name}.xml MDB for Yamcs Ground Segment to {output_path}")
 
 
+YAMCS_INSTANCE_YAML = os.path.abspath(f"{HERE}/../yamcs-server/src/main/yamcs/etc/yamcs.workshop.yaml")
+STREAMING_IMAGERY_SERVICE = "imagery.StreamingImageryService"
+
+
+def _round_trip_yaml() -> YAML:
+    yaml = YAML()
+    yaml.preserve_quotes = True
+    yaml.indent(mapping=2, sequence=4, offset=2)
+    yaml.width = 120
+    return yaml
+
+
+def write_streaming_imagery(cameras: list[tuple[str, int, str, str]], url_full: str, url_full_nginx: str) -> None:
+    """Set the cameras (camera, APID, bucket, metadata space system) and URL bases of the StreamingImageryService in
+    etc/yamcs.workshop.yaml. The rest of the file and its comments are kept (round-trip yaml)."""
+    yaml = _round_trip_yaml()
+    with open(YAMCS_INSTANCE_YAML, encoding="utf-8") as f:
+        config = yaml.load(f)
+    services = [s for s in config["services"] if s["class"] == STREAMING_IMAGERY_SERVICE]
+    if len(services) != 1:
+        raise ValueError(f"{YAMCS_INSTANCE_YAML} needs exactly one {STREAMING_IMAGERY_SERVICE} service")
+    args = services[0]["args"]
+    args["urlFull"] = url_full
+    args["urlFullNginx"] = url_full_nginx
+    args["cameras"] = [
+        {"apid": apid, "bucket": bucket, "parameterPath": path} for _, apid, bucket, path in cameras
+    ]
+    with open(YAMCS_INSTANCE_YAML, "w", encoding="utf-8") as f:
+        yaml.dump(config, f)
+    print(f"Wrote {len(cameras)} streaming imagery cameras to {YAMCS_INSTANCE_YAML}")
+
+
 def write_image_buckets(bucket_names: list[str], prefix: str) -> None:
     """Replace the image buckets (names starting with prefix) of the `buckets` list in etc/yamcs.yaml.
 
     Other buckets (e.g. stacks) and the comments of the file are kept (round-trip yaml).
     """
-    yaml = YAML()
-    yaml.preserve_quotes = True
-    yaml.indent(mapping=2, sequence=4, offset=2)
-    yaml.width = 120
+    yaml = _round_trip_yaml()
     with open(YAMCS_YAML, encoding="utf-8") as f:
         config = yaml.load(f)
     buckets = config["buckets"]

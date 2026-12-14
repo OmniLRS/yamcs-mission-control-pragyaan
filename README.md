@@ -48,6 +48,8 @@ Outputs the XTCE XML files to `yamcs-server/src/main/yamcs/mdb/` for Yamcs to lo
 Nothing is copied to OmniLRS: at startup the OmniLRS rover simulation (the Space Segment) fetches the MDB from the running Yamcs server and checks its cameras, telemetry and commands against it.
 Yamcs loads the MDB when the instance starts, so restart Yamcs after regenerating.
 
+The rover telemetry reaches Yamcs as CCSDS packets on the `udp-in` link (see [TM data link](#tm-data-link)). To set it over the HTTP API instead (OmniLRS `tm_transport: http`, or the telemetry mock below), generate the rover MDB with `--tm-local`: its TM parameters are then local (software-set) parameters, without encodings or packet containers. This fallback will be removed once the CCSDS link is stable.
+
 The rover generator also writes the image buckets into `yamcs-server/src/main/yamcs/etc/yamcs.yaml`: one per camera and kind (`images_<camera>_<kind>`) plus the lander, monitoring and APXS buckets of the OmniLRS controller yaml. They are filesystem buckets (one directory of PNG files each, under `target/yamcs/images/`) with limits sized to keep every image of a mission (100 GiB and 1,000,000 objects per bucket; Yamcs' default is 100 MB and 1000). Directory and limits are set in `mdb/_mdb_cli.py`. OmniLRS uploads into them and checks at startup that they exist; the rest of `yamcs.yaml` (comments included) is left as is.
 
 2. Run the Yamcs Server
@@ -64,6 +66,7 @@ In separate terminals (with the venv activated and `OMNILRS_ROOT` set, the image
 
 ```bash
 # Telemetry simulator (1 Hz sinusoidal parameters) -> see values update in Yamcs Web / Telemetry / Parameters
+# Sets the values over the HTTP API: needs a rover MDB generated with --tm-local (Yamcs rejects telemetered parameters)
 python3 tmtc_mock/telemetry/generate_tm.py
 
 # Streaming images (low-res, every 5s, one per rgba camera) -> see images in Yamcs web / Storage / Preview Panel
@@ -73,6 +76,47 @@ python3 tmtc_mock/images/generate_image_stream.py
 # Send commands via Yamcs Web / Commanding / Send a Command / Rover / camera / camera_capture_high (pick a camera_name)
 python3 tmtc_mock/images/generate_image_oncommand.py
 ```
+
+## TM data link
+
+OmniLRS sends the rover telemetry as CCSDS Space Packets (CCSDS 133.0-B), one per UDP datagram, to the `udp-in` link on port 10026 (`yamcs-server/src/main/yamcs/etc/yamcs.workshop.yaml`). The layout of every packet is defined once, in the "TM data link" section of `mdb/generate_mdb_rover.py`. At startup OmniLRS reads the packet containers from the server MDB and encodes the packets from them, so a change there needs no change in OmniLRS (its startup check reports any parameter it collects that is in no packet, and any packet parameter it does not collect).
+
+| Bytes | Field |
+|---|---|
+| 0-1 | version 0, type TM, secondary header flag 1, APID (11 bits) |
+| 2-3 | sequence flags `11` (standalone), source sequence count per APID (14 bits) |
+| 4-5 | packet data length (total length - 7) |
+| 6-11 | generation time: uint32 seconds + uint16 1/65536 s since 1970-01-01 UTC (OmniLRS wall clock) |
+| 12- | the parameters of the packet container, in order, big-endian, each with its own size (`bits` of the parameter, enumerations as uint8) |
+
+| APID | Packet | Parameters |
+|---|---|---|
+| 100 | `tm_hk` | OBC state, CPU, RAM, disk, uptime; GO/NOGO; solar panel state; radio RSSI |
+| 101 | `tm_power` | battery charge and voltage, total currents in/out, current draw per device |
+| 102 | `tm_thermal` | the seven temperatures |
+| 103 | `tm_nav` | ground truth pose, IMU accelerometer, gyroscope, orientation |
+| 104 | `tm_motors` | motor currents and encoders |
+| 105 | `tm_neutron` | neutron counts (only while the spectrometer is on) |
+| 110 + i | `tm_streaming_<camera>` | streaming telemetry of the i-th rgba camera of the robot yaml |
+
+OmniLRS sends every packet every `tm_transmission` seconds of simulation time (controller yaml) once all of its parameters have a value, whether or not they changed, so that a packet that stops arriving means a problem rather than steady values. Yamcs takes the packet time from the secondary header and the sequence count from the primary header (`CfsPacketPreprocessor`); a gap in the sequence count of an APID (a lost packet, or an OmniLRS restart) is reported as a `SEQ_COUNT_JUMP` event. The packets are archived (`XtceTmRecorder`, Yamcs Web / Telemetry / Packets).
+
+## Streaming imagery link
+
+The streaming images of the rover cameras do not use the TM link: OmniLRS cuts each streaming image (the PNG of the frame, after its simulated H.264 compression and packet loss) into CCSDS Space Packets and sends them to their own link, `imagery-in`, on port 10027, which feeds its own stream, `imagery_realtime`. That stream is not processed by the realtime processor and its packets are not archived: `StreamingImageryService` (`yamcs-server/src/main/java/imagery`) reassembles the fragments of each image, stores it as `<bucket>_<number:04d>.png` in the camera's streaming bucket, and sets the image metadata parameters of that bucket (`number`, `name`, `url_*`), as OmniLRS does for the images it uploads itself. The on-command, depth, lander, monitoring and payload images are still uploaded by OmniLRS over HTTP.
+
+| Bytes | Field |
+|---|---|
+| 0-1 | version 0, type TM, secondary header flag 1, APID `120 + i` for the i-th rgba camera of the robot yaml |
+| 2-3 | sequence flags (`01` first, `00` continuation, `10` last fragment, `11` image in one packet), source sequence count per APID |
+| 4-5 | packet data length (total length - 7) |
+| 6-11 | generation time, as in the TM packets |
+| 12-15 | image number (uint32) |
+| 16-17 | fragment index (uint16) |
+| 18-19 | fragment count (uint16) |
+| 20- | the next bytes of the PNG (at most `imagery_max_payload_size` of the OmniLRS `cfg/mode/Yamcs.yaml`) |
+
+OmniLRS paces the packets at `imagery_bitrate` (8 Mbit/s): sent at once, an image overflows the receive buffer of the UDP link. An image with a missing fragment is dropped and reported as an `IMAGE_INCOMPLETE` event, and the lost packets also show as `SEQ_COUNT_JUMP` events of its APID. The APIDs follow the OmniLRS naming rule (`yamcs_naming.streaming_imagery_apids`); `mdb/generate_mdb_rover.py` writes the cameras of the service (APID, bucket, metadata space system) and the URL bases into `etc/yamcs.workshop.yaml`. The service is built with the server (`mvn yamcs:run`) and its reassembly is unit tested (`mvn test`).
 
 ## Documentation
 

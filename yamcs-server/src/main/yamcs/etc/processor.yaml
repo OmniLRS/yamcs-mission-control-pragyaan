@@ -1,6 +1,6 @@
 realtime:
   services:
-    # - class: org.yamcs.StreamTmPacketProvider
+    - class: org.yamcs.StreamTmPacketProvider # TM packets of the tm_realtime stream (udp-in link)
     - class: org.yamcs.StreamTcCommandReleaser
     - class: org.yamcs.tctm.StreamParameterProvider
       args:
