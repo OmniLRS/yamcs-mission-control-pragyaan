@@ -1,12 +1,10 @@
 package imagery;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.yamcs.AbstractYamcsService;
 import org.yamcs.InitException;
-import org.yamcs.Processor;
 import org.yamcs.Spec;
 import org.yamcs.Spec.OptionType;
 import org.yamcs.StandardTupleDefinitions;
@@ -15,14 +13,6 @@ import org.yamcs.YamcsServer;
 import org.yamcs.buckets.Bucket;
 import org.yamcs.events.EventProducer;
 import org.yamcs.events.EventProducerFactory;
-import org.yamcs.mdb.Mdb;
-import org.yamcs.mdb.MdbFactory;
-import org.yamcs.parameter.ParameterValue;
-import org.yamcs.parameter.SoftwareParameterManager;
-import org.yamcs.parameter.Value;
-import org.yamcs.utils.ValueUtility;
-import org.yamcs.xtce.DataSource;
-import org.yamcs.xtce.Parameter;
 import org.yamcs.yarch.Stream;
 import org.yamcs.yarch.StreamSubscriber;
 import org.yamcs.yarch.Tuple;
@@ -47,9 +37,7 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
     private final Map<Integer, Camera> cameras = new HashMap<>();
     private final ImageReassembler reassembler = new ImageReassembler();
     private String streamName;
-    private String processorName;
-    private String urlFull;
-    private String urlFullNginx;
+    private ImageMetadataPublisher metadata;
     private Stream stream;
     private EventProducer eventProducer;
     private long storedImages;
@@ -65,12 +53,7 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
 
         Spec spec = new Spec();
         spec.addOption("stream", OptionType.STRING).withDefault("imagery_realtime");
-        spec.addOption("processor", OptionType.STRING).withDefault("realtime")
-                .withDescription("Processor receiving the image metadata parameters");
-        spec.addOption("urlFull", OptionType.STRING).withRequired(true)
-                .withDescription("Base of url_full, e.g. http://localhost:8090");
-        spec.addOption("urlFullNginx", OptionType.STRING).withRequired(true)
-                .withDescription("Base of url_full_nginx, e.g. https://example.com/yamcs");
+        ImageMetadataPublisher.addOptions(spec);
         spec.addOption("cameras", OptionType.LIST).withElementType(OptionType.MAP).withSpec(cameraSpec)
                 .withRequired(true);
         return spec;
@@ -80,17 +63,10 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
     public void init(String yamcsInstance, String serviceName, YConfiguration config) throws InitException {
         super.init(yamcsInstance, serviceName, config);
         streamName = config.getString("stream");
-        processorName = config.getString("processor");
-        urlFull = config.getString("urlFull");
-        urlFullNginx = config.getString("urlFullNginx");
-        Mdb mdb = MdbFactory.getInstance(yamcsInstance);
+        metadata = new ImageMetadataPublisher(yamcsInstance, config, log);
         for (YConfiguration camera : config.getConfigList("cameras")) {
             String path = camera.getString("parameterPath");
-            for (String field : List.of("number", "name", "url_storage", "url_full", "url_full_nginx")) {
-                if (mdb.getParameter(path + "/" + field) == null) {
-                    throw new InitException("No parameter " + path + "/" + field + " in the MDB");
-                }
-            }
+            metadata.checkParameters(path);
             if (cameras.put(camera.getInt("apid"), new Camera(camera.getString("bucket"), path)) != null) {
                 throw new InitException("APID " + camera.getInt("apid") + " is listed twice");
             }
@@ -160,34 +136,8 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
                 return;
             }
             storedImages++;
-            publishMetadata(camera, image.number(), name);
+            metadata.publish(camera.bucket(), camera.parameterPath(), image.number(), name);
         });
-    }
-
-    /** The same metadata parameters OmniLRS sets for the images it uploads itself (images_handler.py). */
-    private void publishMetadata(Camera camera, long number, String name) {
-        Processor processor = YamcsServer.getServer().getProcessor(yamcsInstance, processorName);
-        if (processor == null) {
-            log.warn("No processor {}: metadata of {} not set", processorName, name);
-            return;
-        }
-        SoftwareParameterManager manager = processor.getParameterProcessorManager()
-                .getSoftwareParameterManager(DataSource.LOCAL);
-        String urlStorage = "/storage/buckets/" + camera.bucket() + "/objects/" + name;
-        Map<String, Value> values = Map.of(
-                "number", ValueUtility.getUint32Value((int) number),
-                "name", ValueUtility.getStringValue(name),
-                "url_storage", ValueUtility.getStringValue(urlStorage),
-                "url_full", ValueUtility.getStringValue(urlFull + "/api" + urlStorage),
-                "url_full_nginx", ValueUtility.getStringValue(urlFullNginx + "/api" + urlStorage));
-        Mdb mdb = MdbFactory.getInstance(yamcsInstance);
-        List<ParameterValue> pvs = values.entrySet().stream().map(entry -> {
-            Parameter parameter = mdb.getParameter(camera.parameterPath() + "/" + entry.getKey());
-            ParameterValue pv = new ParameterValue(parameter);
-            pv.setEngValue(entry.getValue());
-            return pv;
-        }).toList();
-        manager.updateParameters(pvs);
     }
 
     @Override

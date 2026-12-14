@@ -28,6 +28,9 @@ buckets:
   # Relative to the run directory (target/yamcs), so stacks saved from Yamcs Web land in the repo.
   - name: stacks
     path: ../../src/main/yamcs/stacks
+  # Incoming bucket of the CFDP service (etc/yamcs.workshop.yaml): files sent to a bucket that does not exist
+  - name: cfdp_incoming
+    path: images/cfdp_incoming
   - name: images_cam_depth_depth
     path: images/images_cam_depth_depth
     maxSize: 107374182400
