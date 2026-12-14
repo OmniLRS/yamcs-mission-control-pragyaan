@@ -26,6 +26,7 @@ def write_mdb(system, name: str) -> None:
 
 YAMCS_INSTANCE_YAML = os.path.abspath(f"{HERE}/../yamcs-server/src/main/yamcs/etc/yamcs.workshop.yaml")
 STREAMING_IMAGERY_SERVICE = "imagery.StreamingImageryService"
+CFDP_IMAGERY_SERVICE = "imagery.CfdpImageryService"
 
 
 def _round_trip_yaml() -> YAML:
@@ -36,24 +37,38 @@ def _round_trip_yaml() -> YAML:
     return yaml
 
 
-def write_streaming_imagery(cameras: list[tuple[str, int, str, str]], url_full: str, url_full_nginx: str) -> None:
-    """Set the cameras (camera, APID, bucket, metadata space system) and URL bases of the StreamingImageryService in
-    etc/yamcs.workshop.yaml. The rest of the file and its comments are kept (round-trip yaml)."""
+def _update_service_args(service_class: str, args: dict) -> None:
+    """Set `args` in the args of the (only) service of class service_class in etc/yamcs.workshop.yaml. The rest of
+    the file and its comments are kept (round-trip yaml)."""
     yaml = _round_trip_yaml()
     with open(YAMCS_INSTANCE_YAML, encoding="utf-8") as f:
         config = yaml.load(f)
-    services = [s for s in config["services"] if s["class"] == STREAMING_IMAGERY_SERVICE]
+    services = [s for s in config["services"] if s["class"] == service_class]
     if len(services) != 1:
-        raise ValueError(f"{YAMCS_INSTANCE_YAML} needs exactly one {STREAMING_IMAGERY_SERVICE} service")
-    args = services[0]["args"]
-    args["urlFull"] = url_full
-    args["urlFullNginx"] = url_full_nginx
-    args["cameras"] = [
-        {"apid": apid, "bucket": bucket, "parameterPath": path} for _, apid, bucket, path in cameras
-    ]
+        raise ValueError(f"{YAMCS_INSTANCE_YAML} needs exactly one {service_class} service")
+    services[0]["args"].update(args)
     with open(YAMCS_INSTANCE_YAML, "w", encoding="utf-8") as f:
         yaml.dump(config, f)
-    print(f"Wrote {len(cameras)} streaming imagery cameras to {YAMCS_INSTANCE_YAML}")
+
+
+def write_streaming_imagery(streams: list[tuple[str, int, str, str]], url_full: str, url_full_nginx: str) -> None:
+    """Set the image streams (source, APID, bucket, metadata space system) and URL bases of the
+    StreamingImageryService in etc/yamcs.workshop.yaml."""
+    streams_args = [{"apid": apid, "bucket": bucket, "parameterPath": path} for _, apid, bucket, path in streams]
+    _update_service_args(
+        STREAMING_IMAGERY_SERVICE, {"urlFull": url_full, "urlFullNginx": url_full_nginx, "streams": streams_args}
+    )
+    print(f"Wrote {len(streams)} streaming imagery streams to {YAMCS_INSTANCE_YAML}")
+
+
+def write_cfdp_imagery(buckets: list[tuple[str, str]], url_full: str, url_full_nginx: str) -> None:
+    """Set the buckets (bucket, metadata space system) of the images received over CFDP and the URL bases of the
+    CfdpImageryService in etc/yamcs.workshop.yaml."""
+    buckets_args = [{"bucket": bucket, "parameterPath": path} for bucket, path in buckets]
+    _update_service_args(
+        CFDP_IMAGERY_SERVICE, {"urlFull": url_full, "urlFullNginx": url_full_nginx, "buckets": buckets_args}
+    )
+    print(f"Wrote {len(buckets)} CFDP image buckets to {YAMCS_INSTANCE_YAML}")
 
 
 def write_image_buckets(bucket_names: list[str], prefix: str) -> None:

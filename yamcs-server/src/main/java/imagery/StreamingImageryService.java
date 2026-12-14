@@ -22,19 +22,20 @@ import org.yamcs.yarch.Tuple;
  *
  * <p>Subscribes to the stream of the imagery link (imagery-in, its own link next to the TM one), reassembles the
  * fragments of each image (ImageReassembler), stores the image as {@code <bucket>_<number:04d>.png} in the bucket of
- * its camera and sets the image metadata parameters of that bucket ({@code number, name, url_storage, url_full,
+ * its stream and sets the image metadata parameters of that bucket ({@code number, name, url_storage, url_full,
  * url_full_nginx}, local parameters) on the processor, as OmniLRS does for the images it uploads itself. An image with
  * a missing fragment is dropped and reported as an event.
  *
- * <p>The cameras (APID, bucket, metadata space system) are generated into etc/yamcs.workshop.yaml by
- * mdb/generate_mdb_rover.py, from the OmniLRS naming rule (camera_naming.streaming_imagery_apids).
+ * <p>The image streams (APID, bucket, metadata space system) are generated into etc/yamcs.workshop.yaml by
+ * mdb/generate_mdb_rover.py, from the OmniLRS naming rule (camera_naming.streaming_imagery_apids): the streaming
+ * images of every rgba camera, then the controller buckets marked streaming (e.g. the monitoring camera).
  */
 public class StreamingImageryService extends AbstractYamcsService implements StreamSubscriber {
 
-    private record Camera(String bucket, String parameterPath) {
+    private record ImageStream(String bucket, String parameterPath) {
     }
 
-    private final Map<Integer, Camera> cameras = new HashMap<>();
+    private final Map<Integer, ImageStream> imageStreams = new HashMap<>();
     private final ImageReassembler reassembler = new ImageReassembler();
     private String streamName;
     private ImageMetadataPublisher metadata;
@@ -45,16 +46,16 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
 
     @Override
     public Spec getSpec() {
-        Spec cameraSpec = new Spec();
-        cameraSpec.addOption("apid", OptionType.INTEGER).withRequired(true);
-        cameraSpec.addOption("bucket", OptionType.STRING).withRequired(true);
-        cameraSpec.addOption("parameterPath", OptionType.STRING).withRequired(true)
+        Spec streamSpec = new Spec();
+        streamSpec.addOption("apid", OptionType.INTEGER).withRequired(true);
+        streamSpec.addOption("bucket", OptionType.STRING).withRequired(true);
+        streamSpec.addOption("parameterPath", OptionType.STRING).withRequired(true)
                 .withDescription("Space system of the image metadata parameters, e.g. /Rover/camera/X/streaming");
 
         Spec spec = new Spec();
         spec.addOption("stream", OptionType.STRING).withDefault("imagery_realtime");
         ImageMetadataPublisher.addOptions(spec);
-        spec.addOption("cameras", OptionType.LIST).withElementType(OptionType.MAP).withSpec(cameraSpec)
+        spec.addOption("streams", OptionType.LIST).withElementType(OptionType.MAP).withSpec(streamSpec)
                 .withRequired(true);
         return spec;
     }
@@ -64,11 +65,11 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
         super.init(yamcsInstance, serviceName, config);
         streamName = config.getString("stream");
         metadata = new ImageMetadataPublisher(yamcsInstance, config, log);
-        for (YConfiguration camera : config.getConfigList("cameras")) {
-            String path = camera.getString("parameterPath");
+        for (YConfiguration entry : config.getConfigList("streams")) {
+            String path = entry.getString("parameterPath");
             metadata.checkParameters(path);
-            if (cameras.put(camera.getInt("apid"), new Camera(camera.getString("bucket"), path)) != null) {
-                throw new InitException("APID " + camera.getInt("apid") + " is listed twice");
+            if (imageStreams.put(entry.getInt("apid"), new ImageStream(entry.getString("bucket"), path)) != null) {
+                throw new InitException("APID " + entry.getInt("apid") + " is listed twice");
             }
         }
         eventProducer = EventProducerFactory.getEventProducer(yamcsInstance, serviceName, 10000);
@@ -114,20 +115,20 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
     }
 
     private void store(ImageReassembler.Image image) {
-        Camera camera = cameras.get(image.apid());
-        if (camera == null) {
-            log.warn("Streaming image {} on APID {}, which has no camera", image.number(), image.apid());
+        ImageStream imageStream = imageStreams.get(image.apid());
+        if (imageStream == null) {
+            log.warn("Streaming image {} on APID {}, which has no image stream", image.number(), image.apid());
             return;
         }
-        String name = String.format("%s_%04d.png", camera.bucket(), image.number());
+        String name = String.format("%s_%04d.png", imageStream.bucket(), image.number());
         Bucket bucket;
         try {
-            bucket = YamcsServer.getServer().getBucketManager().getBucket(camera.bucket());
+            bucket = YamcsServer.getServer().getBucketManager().getBucket(imageStream.bucket());
         } catch (java.io.IOException e) {
             bucket = null;
         }
         if (bucket == null) {
-            eventProducer.sendWarning("IMAGE_NOT_STORED", "No bucket " + camera.bucket() + " for " + name);
+            eventProducer.sendWarning("IMAGE_NOT_STORED", "No bucket " + imageStream.bucket() + " for " + name);
             return;
         }
         bucket.putObjectAsync(name, "image/png", Map.of(), image.data()).whenComplete((ok, error) -> {
@@ -136,7 +137,7 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
                 return;
             }
             storedImages++;
-            metadata.publish(camera.bucket(), camera.parameterPath(), image.number(), name);
+            metadata.publish(imageStream.bucket(), imageStream.parameterPath(), image.number(), name);
         });
     }
 

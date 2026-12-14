@@ -103,11 +103,11 @@ OmniLRS sends every packet every `tm_transmission` seconds of simulation time (c
 
 ## Streaming imagery link
 
-The streaming images of the rover cameras do not use the TM link: OmniLRS cuts each streaming image (the PNG of the frame, after its simulated H.264 compression and packet loss) into CCSDS Space Packets and sends them to their own link, `imagery-in`, on port 10027, which feeds its own stream, `imagery_realtime`. That stream is not processed by the realtime processor and its packets are not archived: `StreamingImageryService` (`yamcs-server/src/main/java/imagery`) reassembles the fragments of each image, stores it as `<bucket>_<number:04d>.png` in the camera's streaming bucket, and sets the image metadata parameters of that bucket (`number`, `name`, `url_*`), as OmniLRS does for the images it uploads itself. The on-command, depth, lander, monitoring and payload images are still uploaded by OmniLRS over HTTP.
+The streaming images of the rover cameras, and the images of the monitoring camera, do not use the TM link: OmniLRS cuts each streaming image (the PNG of the frame, after its simulated H.264 compression and packet loss) into CCSDS Space Packets and sends them to their own link, `imagery-in`, on port 10027, which feeds its own stream, `imagery_realtime`. That stream is not processed by the realtime processor and its packets are not archived: `StreamingImageryService` (`yamcs-server/src/main/java/imagery`) reassembles the fragments of each image, stores it as `<bucket>_<number:04d>.png` in the bucket of its stream (the camera's streaming bucket, or `images_monitoring`), and sets the image metadata parameters of that bucket (`number`, `name`, `url_*`), as `CfdpImageryService` does for the other images (see below).
 
 | Bytes | Field |
 |---|---|
-| 0-1 | version 0, type TM, secondary header flag 1, APID `120 + i` for the i-th rgba camera of the robot yaml |
+| 0-1 | version 0, type TM, secondary header flag 1, APID `120 + i` for the i-th image stream: the rgba cameras of the robot yaml, then the OmniLRS controller `images.buckets` marked `streaming: true` (the monitoring camera) |
 | 2-3 | sequence flags (`01` first, `00` continuation, `10` last fragment, `11` image in one packet), source sequence count per APID |
 | 4-5 | packet data length (total length - 7) |
 | 6-11 | generation time, as in the TM packets |
@@ -116,7 +116,16 @@ The streaming images of the rover cameras do not use the TM link: OmniLRS cuts e
 | 18-19 | fragment count (uint16) |
 | 20- | the next bytes of the PNG (at most `imagery_max_payload_size` of the OmniLRS `cfg/mode/Yamcs.yaml`) |
 
-OmniLRS paces the packets at `imagery_bitrate` (8 Mbit/s): sent at once, an image overflows the receive buffer of the UDP link. An image with a missing fragment is dropped and reported as an `IMAGE_INCOMPLETE` event, and the lost packets also show as `SEQ_COUNT_JUMP` events of its APID. The APIDs follow the OmniLRS naming rule (`camera_naming.streaming_imagery_apids`); `mdb/generate_mdb_rover.py` writes the cameras of the service (APID, bucket, metadata space system) and the URL bases into `etc/yamcs.workshop.yaml`. The service is built with the server (`mvn yamcs:run`) and its reassembly is unit tested (`mvn test`).
+OmniLRS paces the packets at `imagery_bitrate` (8 Mbit/s): sent at once, an image overflows the receive buffer of the UDP link. An image with a missing fragment is dropped and reported as an `IMAGE_INCOMPLETE` event, and the lost packets also show as `SEQ_COUNT_JUMP` events of its APID. The APIDs follow the OmniLRS naming rule (`camera_naming.streaming_imagery_apids`); `mdb/generate_mdb_rover.py` writes the image streams of the service (APID, bucket, metadata space system) and the URL bases into `etc/yamcs.workshop.yaml`. The service is built with the server (`mvn yamcs:run`) and its reassembly is unit tested (`mvn test`).
+
+## CFDP file transfer of the other images
+
+The on-command, depth, lander and payload images are files sent by OmniLRS with CFDP (CCSDS File Delivery Protocol, CCSDS 727.0-B), class 2: one transaction per image, acknowledged, lost file data requested again with NAKs. OmniLRS is the CFDP entity `rover` (id 2), Yamcs the entity `ground` (id 1), with 2-byte entity IDs and 4-byte sequence numbers (`org.yamcs.cfdp.CfdpService` named `cfdp` in `etc/yamcs.workshop.yaml`).
+
+- **Rover to ground**: each PDU in a CCSDS TM Space Packet on APID 130, with the 12-byte header of the TM packets, to the `cfdp-in` link (UDP port 10028, stream `cfdp_tm`). The `cfdp_in` stream the CfdpService reads is that stream without the 12 bytes (`etc/cfdp_streams.sql`).
+- **Ground to rover**: the ACK, NAK and Finished PDUs of the CfdpService (stream `cfdp_out`), each in a CCSDS TC Space Packet on APID 130 (no secondary header), sent by the `cfdp-out` link (`cfdp.CfdpUdpOutLink`, `yamcs-server/src/main/java/cfdp`) to UDP port 10029 of OmniLRS.
+
+OmniLRS names each file `<bucket>:<bucket>_<number:04d>.png`, and the CfdpService stores it in that bucket (`allowRemoteProvidedBucket`). When a transfer completes, `CfdpImageryService` sets the image metadata parameters of the bucket (`number`, `name`, `url_*`); a failed transfer is reported as an `IMAGE_TRANSFER_FAILED` event. A destination bucket that does not exist puts the file in the `cfdp_incoming` bucket under its full name, reported as an `IMAGE_UNKNOWN_BUCKET` event. `mdb/generate_mdb_rover.py` writes the buckets of the service (every image bucket but the streaming ones, with their metadata space system) and the URL bases into `etc/yamcs.workshop.yaml`. The transfers are listed on the File Transfer page of Yamcs Web, and the CfdpService reports each as `TRANSFER_STARTED` and `TRANSFER_COMPLETED` events.
 
 ## Documentation
 

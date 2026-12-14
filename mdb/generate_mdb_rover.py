@@ -1,6 +1,6 @@
 import yamcs.pymdb as MDB
 
-from _mdb_cli import write_image_buckets, write_mdb, write_streaming_imagery
+from _mdb_cli import write_cfdp_imagery, write_image_buckets, write_mdb, write_streaming_imagery
 from _omnilrs import (
     load_cameras,
     load_naming,
@@ -1334,21 +1334,27 @@ write_mdb(rover, "rover")
 # ==================================
 # Image buckets (etc/yamcs.yaml)
 # ==================================
-# Every bucket OmniLRS uploads images to: the cameras' buckets and the role and payload buckets of the controller yaml
+# Every bucket OmniLRS sends images to: the cameras' buckets and the role and payload buckets of the controller yaml
 write_image_buckets(
     [name for name, _ in naming.image_buckets(cameras, yamcs_tmtc)],
     prefix=naming.BUCKET_PREFIX,
 )
 
 # ==================================
-# Streaming imagery (etc/yamcs.workshop.yaml)
+# Imagery services (etc/yamcs.workshop.yaml)
 # ==================================
-# OmniLRS sends the streaming images as CCSDS packets on the imagery-in link, one APID per rgba camera; the
-# StreamingImageryService stores them in the camera's streaming bucket and sets the image metadata parameters, with
-# the same URLs as the images OmniLRS uploads itself (address and url_full_nginx of its cfg/mode/Yamcs.yaml).
+# OmniLRS sends the streaming images as CCSDS packets on the imagery-in link, one APID per stream (the streaming images
+# of every rgba camera, then the controller buckets marked `streaming: true`, e.g. the monitoring camera): the
+# StreamingImageryService stores them in the stream's bucket. It sends every other image as a file over CFDP:
+# the CfdpService stores it in its bucket. Both services then set the image metadata parameters of the bucket, with the
+# URLs of the Yamcs server (address and url_full_nginx of the OmniLRS cfg/mode/Yamcs.yaml).
 yamcs_mode = load_yamcs_mode(root)
-write_streaming_imagery(
-    naming.streaming_imagery_apids(cameras),
-    url_full=f"http://{yamcs_mode['address']}",
+url_full = f"http://{yamcs_mode['address']}"
+streaming_imagery = naming.streaming_imagery_apids(cameras, yamcs_tmtc)
+write_streaming_imagery(streaming_imagery, url_full=url_full, url_full_nginx=yamcs_mode["url_full_nginx"])
+streaming_buckets = {bucket for _, _, bucket, _ in streaming_imagery}
+write_cfdp_imagery(
+    [(name, path) for name, path in naming.image_buckets(cameras, yamcs_tmtc) if name not in streaming_buckets],
+    url_full=url_full,
     url_full_nginx=yamcs_mode["url_full_nginx"],
 )
