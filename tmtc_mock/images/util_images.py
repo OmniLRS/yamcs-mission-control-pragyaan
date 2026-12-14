@@ -11,7 +11,7 @@ from _omnilrs import load_cameras, load_kind_resolution, load_naming, load_yamcs
 
 
 def load_omnilrs():
-    """yamcs_naming module, robot cameras, controller yamcs_tmtc section and image kind -> resolution key of the
+    """camera_naming module, robot cameras, controller yamcs_tmtc section and image kind -> resolution key of the
     OmniLRS checkout."""
     root = omnilrs_root()
     naming = load_naming(root)

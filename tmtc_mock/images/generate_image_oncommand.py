@@ -16,7 +16,7 @@ LANDER_BACKGROUND_IMG = os.path.join(SCRIPT_DIR, 'lander_cam.png')
 TC_RECEIVE_ADDRESS = '127.0.0.1'
 TC_RECEIVE_PORT    = 10025
 
-# Cameras and buckets from OmniLRS: robot cameras via yamcs_naming, lander and APXS buckets from the controller yaml,
+# Cameras and buckets from OmniLRS: robot cameras via camera_naming, lander and APXS buckets from the controller yaml,
 # images at the resolution OmniLRS snaps each kind at
 naming, cameras, yamcs_tmtc, kind_resolution = load_omnilrs()
 LANDER_BUCKET = yamcs_tmtc["images"]["buckets"]["lander"]

@@ -37,7 +37,7 @@ import org.yamcs.yarch.Tuple;
  * a missing fragment is dropped and reported as an event.
  *
  * <p>The cameras (APID, bucket, metadata space system) are generated into etc/yamcs.workshop.yaml by
- * mdb/generate_mdb_rover.py, from the OmniLRS naming rule (yamcs_naming.streaming_imagery_apids).
+ * mdb/generate_mdb_rover.py, from the OmniLRS naming rule (camera_naming.streaming_imagery_apids).
  */
 public class StreamingImageryService extends AbstractYamcsService implements StreamSubscriber {
 

@@ -36,7 +36,7 @@ pip3 install -r requirements.txt
 
 1. (re)generate the Mission DataBase
 
-The rover cameras are defined in OmniLRS (`cfg/robot/pragyaan.yaml`), the image buckets in its controller yaml (`cfg/controller/pragyaan-controller.yaml`), the streaming telemetry fields in `src/mission_specific/pragyaan/tmtc/enums.py`, and the rule that maps them to MDB paths and storage buckets lives in OmniLRS `src/tmtc/yamcs_naming.py`.
+The rover cameras are defined in OmniLRS (`cfg/robot/pragyaan.yaml`), the image buckets in its controller yaml (`cfg/controller/pragyaan-controller.yaml`), the streaming telemetry fields in `src/mission_specific/pragyaan/tmtc/enums.py`, and the rule that maps them to MDB paths and storage buckets lives in OmniLRS `src/tmtc/camera_naming.py`.
 The rover generator reads them from an OmniLRS checkout given by `OMNILRS_ROOT` (or `--omnilrs-root`). The robot and controller yaml it reads are set in `mdb/_omnilrs.py` (`--robot` / `--controller` to read others):
 ```bash
 export OMNILRS_ROOT=/path/to/OmniLRS
@@ -116,7 +116,7 @@ The streaming images of the rover cameras do not use the TM link: OmniLRS cuts e
 | 18-19 | fragment count (uint16) |
 | 20- | the next bytes of the PNG (at most `imagery_max_payload_size` of the OmniLRS `cfg/mode/Yamcs.yaml`) |
 
-OmniLRS paces the packets at `imagery_bitrate` (8 Mbit/s): sent at once, an image overflows the receive buffer of the UDP link. An image with a missing fragment is dropped and reported as an `IMAGE_INCOMPLETE` event, and the lost packets also show as `SEQ_COUNT_JUMP` events of its APID. The APIDs follow the OmniLRS naming rule (`yamcs_naming.streaming_imagery_apids`); `mdb/generate_mdb_rover.py` writes the cameras of the service (APID, bucket, metadata space system) and the URL bases into `etc/yamcs.workshop.yaml`. The service is built with the server (`mvn yamcs:run`) and its reassembly is unit tested (`mvn test`).
+OmniLRS paces the packets at `imagery_bitrate` (8 Mbit/s): sent at once, an image overflows the receive buffer of the UDP link. An image with a missing fragment is dropped and reported as an `IMAGE_INCOMPLETE` event, and the lost packets also show as `SEQ_COUNT_JUMP` events of its APID. The APIDs follow the OmniLRS naming rule (`camera_naming.streaming_imagery_apids`); `mdb/generate_mdb_rover.py` writes the cameras of the service (APID, bucket, metadata space system) and the URL bases into `etc/yamcs.workshop.yaml`. The service is built with the server (`mvn yamcs:run`) and its reassembly is unit tested (`mvn test`).
 
 ## Documentation
 

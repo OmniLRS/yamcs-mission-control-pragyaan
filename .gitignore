@@ -48,3 +48,6 @@ docker/all.log
 
 # Maven output (Yamcs server is a Maven project)
 **/target/**
+
+# Unit tests of the server extensions (kept local)
+/yamcs-server/src/test/

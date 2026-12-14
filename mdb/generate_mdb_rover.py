@@ -328,7 +328,7 @@ orientation_deg = add_degree_parameter(orientation, units="deg")
 gyroscope_deg = add_degree_parameter(gyroscope, units="deg/s")
 
 # Camera telemetry, one space system per robot camera with one child per image kind
-# (paths from OmniLRS yamcs_naming, cameras from the OmniLRS robot yaml):
+# (paths from OmniLRS camera_naming, cameras from the OmniLRS robot yaml):
 #   /Rover/camera/<camera>/<kind>/{number,name,url_storage,url_full,url_full_nginx}
 #   /Rover/camera/<camera>/streaming/{<streaming telemetry fields>}   (rgba cameras)
 
@@ -336,7 +336,7 @@ KIND_DESCRIPTIONS = {"streaming": "streaming", "oncommand": "on-command", "depth
 
 
 def subsystem_at(parent, path, short_description):
-    """Subsystem of `parent` at the absolute MDB `path` computed by yamcs_naming."""
+    """Subsystem of `parent` at the absolute MDB `path` computed by camera_naming."""
     parent_path, name = path.rsplit("/", 1)
     if parent_path != parent.qualified_name:
         raise ValueError(f"{path} is not a direct child of {parent.qualified_name}")
@@ -344,7 +344,7 @@ def subsystem_at(parent, path, short_description):
 
 
 def image_meta_parameter(system, field, captures):
-    """Image metadata parameter `field` (yamcs_naming.IMAGE_META_FIELDS), e.g. captures="NavCam_left streaming"."""
+    """Image metadata parameter `field` (camera_naming.IMAGE_META_FIELDS), e.g. captures="NavCam_left streaming"."""
     if field == "number":
         return MDB.IntegerParameter(
             system=system,
@@ -369,7 +369,7 @@ def image_meta_parameter(system, field, captures):
 
 
 def streaming_parameter(system, name, camera):
-    """Streaming telemetry parameter of an rgba camera (yamcs_naming.STREAMING_FIELDS)."""
+    """Streaming telemetry parameter of an rgba camera (camera_naming.STREAMING_FIELDS)."""
     if name == "state":
         return MDB.EnumeratedParameter(
             system=system,
@@ -417,7 +417,7 @@ def streaming_parameter(system, name, camera):
     raise ValueError(f"no MDB definition for streaming telemetry field {name!r}")
 
 
-meta_systems = {}  # yamcs_naming.meta_path -> space system
+meta_systems = {}  # camera_naming.meta_path -> space system
 streaming_parameters = {}  # rgba camera name -> its streaming telemetry parameters, in STREAMING_FIELDS order
 for camera in cameras:
     camera_name = camera.name
@@ -1027,7 +1027,7 @@ drive_turn = MDB.Command(
 
 
 def camera_name_argument(command_name):
-    """camera_name argument: the robot cameras whose type matches the command (yamcs_naming.cameras_for_command)."""
+    """camera_name argument: the robot cameras whose type matches the command (camera_naming.cameras_for_command)."""
     labels = naming.cameras_for_command(cameras, command_name)
     if not labels:
         camera_type = naming.CAMERA_COMMAND_TYPE[command_name]

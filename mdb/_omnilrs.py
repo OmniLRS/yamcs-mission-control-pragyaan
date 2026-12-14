@@ -4,7 +4,7 @@ The rover cameras are defined in OmniLRS cfg/robot/<robot>.yaml (parsed by src/c
 image buckets of its controller in
 cfg/controller/<controller>.yaml, the streaming telemetry fields and image resolutions of its transmitter and camera
 handler in src/mission_specific/<robot>/tmtc/enums.py, and the rule mapping cameras to MDB paths and storage buckets
-in src/tmtc/yamcs_naming.py. All are read from the checkout given by --omnilrs-root or $OMNILRS_ROOT, so the MDB
+in src/tmtc/camera_naming.py. All are read from the checkout given by --omnilrs-root or $OMNILRS_ROOT, so the MDB
 always matches the OmniLRS commit it is generated from.
 """
 
@@ -26,7 +26,7 @@ def parse_args(description: str, tm_local_flag: bool = False) -> argparse.Namesp
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--omnilrs-root",
-        help="OmniLRS checkout to read the robot and controller yaml and src/tmtc/yamcs_naming.py from "
+        help="OmniLRS checkout to read the robot and controller yaml and src/tmtc/camera_naming.py from "
         "(default: $OMNILRS_ROOT)",
     )
     parser.add_argument("--robot", default=ROBOT, help=f"cfg/robot/<robot>.yaml (default: {ROBOT})")
@@ -65,8 +65,8 @@ def _load_module(name: str, path: str):
 
 
 def load_naming(root: str):
-    """Import <root>/src/tmtc/yamcs_naming.py by file path."""
-    return _load_module("yamcs_naming", os.path.join(root, "src", "tmtc", "yamcs_naming.py"))
+    """Import <root>/src/tmtc/camera_naming.py by file path."""
+    return _load_module("camera_naming", os.path.join(root, "src", "tmtc", "camera_naming.py"))
 
 
 def _load_yaml(root: str, *parts: str) -> dict:
