@@ -31,8 +31,8 @@ services:
   - class: org.yamcs.cfdp.CfdpService
     name: cfdp
     args:
-      inStream: cfdp_in
-      outStream: cfdp_out
+      inStream: cfdp_pdu_in
+      outStream: cfdp_pdu_out
       localEntities:
         - name: ground
           id: 1
@@ -122,10 +122,11 @@ dataLinks:
         epoch: UNIX
   # CFDP PDUs from OmniLRS (the file transfers of the images, see CfdpService above), each in a CCSDS TM Space Packet
   # on APID 130 with the same 12-byte header as udp-in (CfsPacketPreprocessor: sequence count gaps are reported as
-  # events). The cfdp_in stream the CfdpService reads is this stream without the header (etc/cfdp_streams.sql).
+  # events). The cfdp_pdu_in stream the CfdpService reads is this stream without the header, and only of the CFDP APID
+  # (etc/cfdp_streams.sql).
   - name: cfdp-in
     class: org.yamcs.tctm.UdpTmDataLink
-    stream: cfdp_tm
+    stream: cfdp_realtime_packets
     port: 10028
     maxLength: 65535
     packetPreprocessorClassName: org.yamcs.tctm.cfs.CfsPacketPreprocessor
@@ -133,10 +134,10 @@ dataLinks:
       timeEncoding:
         epoch: UNIX
   # CFDP PDUs to OmniLRS (ACK, NAK and Finished PDUs of the transfers), each in a CCSDS TC Space Packet on APID 130
-  # (yamcs-server/src/main/java/cfdp/CfdpUdpOutLink.java). The apid is generated from apids.cfdp of mdb/mission.yaml.
+  # (yamcs-server/src/main/java/imagery/CfdpUdpOutLink.java). The apid is generated from apids.cfdp of mdb/mission.yaml.
   - name: cfdp-out
-    class: cfdp.CfdpUdpOutLink
-    stream: cfdp_out
+    class: imagery.CfdpUdpOutLink
+    stream: cfdp_pdu_out
     host: localhost
     port: 10029
     apid: 130
@@ -175,7 +176,7 @@ streamConfig:
       rootContainer: "/Rover/ccsds_space_packet"
     - name: "tm_dump"
     - name: "imagery_realtime" # streaming images (imagery-in), not processed by the realtime processor
-    - name: "cfdp_tm" # CFDP PDUs in Space Packets (cfdp-in), not processed by the realtime processor
+    - name: "cfdp_realtime_packets" # CFDP PDUs in Space Packets (cfdp-in), not processed by the realtime processor
   cmdHist: ["cmdhist_realtime", "cmdhist_dump"]
   event: ["events_realtime", "events_dump"]
   param: ["pp_realtime", "pp_dump", "sys_param", "proc_param"]
@@ -183,6 +184,6 @@ streamConfig:
   tc:
     - name: "tc_realtime"
       processor: "realtime"
-  # The cfdp_in stream of the CfdpService (PDUs without their Space Packet header) and its cfdp_out stream
+  # The cfdp_pdu_in stream of the CfdpService (PDUs without their Space Packet header) and its cfdp_pdu_out stream
   sqlFile: etc/cfdp_streams.sql
 

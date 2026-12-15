@@ -24,7 +24,7 @@ import org.yamcs.protobuf.TransferState;
 
 /**
  * Sets the metadata parameters of the images OmniLRS sends over CFDP (every image but the streaming ones: on-command,
- * depth, lander, monitoring, payload).
+ * depth, lander, payload).
  *
  * <p>OmniLRS (src/tmtc/cfdp_file_transmitter.py) sends each image as one CFDP class 2 transaction to the
  * CfdpService, with the destination file name {@code <bucket>:<bucket>_<number:04d>.png}; the CfdpService

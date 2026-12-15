@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 from dataclasses import dataclass
 
 from ruamel.yaml import YAML
@@ -204,6 +205,23 @@ def _update_service_args(service_class: str, args: dict) -> None:
     services[0]["args"].update(args)
     with open(YAMCS_INSTANCE_YAML, "w", encoding="utf-8") as f:
         yaml.dump(config, f)
+
+
+CFDP_STREAMS_SQL = os.path.abspath(f"{HERE}/../yamcs-server/src/main/yamcs/etc/cfdp_streams.sql")
+CFDP_FILTER = re.compile(r"where extract_ushort\(packet, 0\) = \d+")
+
+
+def write_cfdp_stream_filter(apid: int) -> None:
+    """Set the CFDP APID in the filter of the cfdp_pdu_in stream of etc/cfdp_streams.sql: the first 2 bytes of the
+    packet are version 0, type TM, secondary header flag 1 and the APID."""
+    with open(CFDP_STREAMS_SQL, encoding="utf-8") as f:
+        sql = f.read()
+    sql, found = CFDP_FILTER.subn(f"where extract_ushort(packet, 0) = {0x0800 | apid}", sql)
+    if found != 1:
+        raise ValueError(f"{CFDP_STREAMS_SQL} needs exactly one 'where extract_ushort(packet, 0) = <number>'")
+    with open(CFDP_STREAMS_SQL, "w", encoding="utf-8") as f:
+        f.write(sql)
+    print(f"Wrote the CFDP APID {apid} into the cfdp_pdu_in filter of {CFDP_STREAMS_SQL}")
 
 
 def write_link_args(link_name: str, args: dict) -> None:

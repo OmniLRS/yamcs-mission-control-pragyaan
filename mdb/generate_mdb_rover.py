@@ -12,6 +12,7 @@ from mdb_utils import (
     meta_path,
     streaming_param,
     write_cfdp_imagery,
+    write_cfdp_stream_filter,
     write_image_buckets,
     write_link_args,
     write_mdb,
@@ -846,7 +847,7 @@ if not args.tm_local:
 
     # Packets of the other links, declared here so that every APID of the rover is in the MDB: OmniLRS reads them
     # from the server at startup, as it does the TM packets. The realtime processor never decodes them (they arrive on
-    # their own streams, imagery_realtime and cfdp_tm), so the containers only carry the APID condition.
+    # their own streams, imagery_realtime and cfdp_realtime_packets), so the containers only carry the APID condition.
     #   /Rover/datalink/imagery/<bucket>   one per image stream (imagery-in link, StreamingImageryService):
     #                                      CCSDS header, 8-byte imagery header (image number, fragment index,
     #                                      fragment count), then the fragment
@@ -1374,3 +1375,4 @@ write_cfdp_imagery(
 )
 # APID of the TC Space Packets carrying the CFDP PDUs back to OmniLRS
 write_link_args("cfdp-out", {"apid": mission.cfdp_apid})
+write_cfdp_stream_filter(mission.cfdp_apid)

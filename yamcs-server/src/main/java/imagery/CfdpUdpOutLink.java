@@ -1,4 +1,4 @@
-package cfdp;
+package imagery;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
@@ -53,7 +53,7 @@ public class CfdpUdpOutLink extends AbstractLink implements StreamSubscriber {
     @Override
     public void init(String yamcsInstance, String linkName, YConfiguration config) throws ConfigurationException {
         super.init(yamcsInstance, linkName, config);
-        streamName = config.getString("stream", "cfdp_out");
+        streamName = config.getString("stream", "cfdp_pdu_out");
         target = new InetSocketAddress(config.getString("host"), config.getInt("port"));
         apid = config.getInt("apid");
         if (apid < 0 || apid > 0x7FF) {

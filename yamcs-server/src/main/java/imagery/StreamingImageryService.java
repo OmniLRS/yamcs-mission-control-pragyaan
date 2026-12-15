@@ -1,6 +1,7 @@
 package imagery;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.yamcs.AbstractYamcsService;
@@ -23,8 +24,9 @@ import org.yamcs.yarch.Tuple;
  * <p>Subscribes to the stream of the imagery link (imagery-in, its own link next to the TM one), reassembles the
  * fragments of each image (ImageReassembler), stores the image as {@code <bucket>_<number:04d>.png} in the bucket of
  * its stream and sets the image metadata parameters of that bucket ({@code number, name, url_storage, url_full,
- * url_full_nginx}, local parameters) on the processor, as OmniLRS does for the images it uploads itself. An image with
- * a missing fragment is dropped and reported as an event.
+ * url_full_nginx}, local parameters) on the processor. No image is dropped: an image with missing fragments is stored
+ * with what was received (the missing bytes are zeros, see ImageReassembler) and reported as an IMAGE_INCOMPLETE
+ * event.
  *
  * <p>The image streams (APID, bucket, metadata space system) are generated into etc/yamcs.workshop.yaml by
  * mdb/generate_mdb_rover.py, from mdb/mission.yaml (apids.image_streams): the streaming images of every rgba camera
@@ -42,7 +44,7 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
     private Stream stream;
     private EventProducer eventProducer;
     private long storedImages;
-    private long droppedImages;
+    private long incompleteImages;
 
     @Override
     public Spec getSpec() {
@@ -87,31 +89,27 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
         if (stream != null) {
             stream.removeSubscriber(this);
         }
+        List<ImageReassembler.Image> pending;
+        synchronized (reassembler) {
+            pending = reassembler.flush();
+        }
+        pending.forEach(this::store);
         notifyStopped();
     }
 
     @Override
     public void onTuple(Stream s, Tuple tuple) {
         byte[] packet = tuple.getColumn(StandardTupleDefinitions.TM_PACKET_COLUMN);
-        ImageReassembler.Result result;
+        List<ImageReassembler.Image> closed;
         synchronized (reassembler) {
             try {
-                result = reassembler.accept(packet);
+                closed = reassembler.accept(packet);
             } catch (IllegalArgumentException e) {
                 log.warn("Invalid imagery packet: {}", e.getMessage());
                 return;
             }
         }
-        if (result.dropped() != null) {
-            ImageReassembler.Dropped d = result.dropped();
-            droppedImages++;
-            eventProducer.sendWarning("IMAGE_INCOMPLETE", String.format(
-                    "Streaming image %d of APID %d dropped: %d of %d fragments received (%d dropped so far)",
-                    d.number(), d.apid(), d.received(), d.count(), droppedImages));
-        }
-        if (result.completed() != null) {
-            store(result.completed());
-        }
+        closed.forEach(this::store);
     }
 
     private void store(ImageReassembler.Image image) {
@@ -121,6 +119,12 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
             return;
         }
         String name = String.format("%s_%04d.png", imageStream.bucket(), image.number());
+        if (!image.complete()) {
+            incompleteImages++;
+            eventProducer.sendWarning("IMAGE_INCOMPLETE", String.format(
+                    "Streaming image %s stored incomplete: %d of %d fragments received (%d incomplete so far)",
+                    name, image.received(), image.count(), incompleteImages));
+        }
         Bucket bucket;
         try {
             bucket = YamcsServer.getServer().getBucketManager().getBucket(imageStream.bucket());
@@ -143,6 +147,6 @@ public class StreamingImageryService extends AbstractYamcsService implements Str
 
     @Override
     public String getDescription() {
-        return "Streaming imagery (" + storedImages + " images stored, " + droppedImages + " dropped)";
+        return "Streaming imagery (" + storedImages + " images stored, " + incompleteImages + " incomplete)";
     }
 }
