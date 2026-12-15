@@ -792,7 +792,8 @@
           "admin_teleport_rover0": {
             "arguments": {
               "x": 0,
-              "y": 0
+              "y": 0,
+              "yaw": 0
             },
             "label": "Teleport to spawn"
           }

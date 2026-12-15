@@ -28,6 +28,15 @@ See https://docs.yamcs.org/pymdb/
         </UnitSet>
         <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
       </FloatArgumentType>
+      <FloatArgumentType name="admin_teleport_rover__yaw" sizeInBits="32">
+        <UnitSet>
+          <Unit form="calibrated">deg</Unit>
+        </UnitSet>
+        <FloatDataEncoding sizeInBits="32" encoding="IEEE754_1985" byteOrder="mostSignificantByteFirst"/>
+        <ValidRangeSet validRangeAppliesToCalibrated="true">
+          <ValidRange minInclusive="-180.0" maxInclusive="180.0"/>
+        </ValidRangeSet>
+      </FloatArgumentType>
       <BooleanArgumentType name="admin_water_detection__trigger_water_detection" initialValue="True" zeroStringValue="False" oneStringValue="True">
         <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
       </BooleanArgumentType>
@@ -84,6 +93,7 @@ See https://docs.yamcs.org/pymdb/
         <ArgumentList>
           <Argument name="x" argumentTypeRef="admin_teleport_rover__x" shortDescription="X offset from the lander along the world axis"/>
           <Argument name="y" argumentTypeRef="admin_teleport_rover__y" shortDescription="Y offset from the lander along the world axis"/>
+          <Argument name="yaw" argumentTypeRef="admin_teleport_rover__yaw" shortDescription="Heading about the world z axis, 0 along +x and positive counterclockwise"/>
         </ArgumentList>
         <CommandContainer name="admin_teleport_rover">
           <EntryList>
@@ -98,6 +108,11 @@ See https://docs.yamcs.org/pymdb/
               </LocationInContainerInBits>
             </ArgumentRefEntry>
             <ArgumentRefEntry argumentRef="y" shortDescription="Y offset argument">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+            <ArgumentRefEntry argumentRef="yaw" shortDescription="Yaw argument">
               <LocationInContainerInBits referenceLocation="previousEntry">
                 <FixedValue>0</FixedValue>
               </LocationInContainerInBits>

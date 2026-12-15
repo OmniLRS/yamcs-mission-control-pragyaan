@@ -116,10 +116,20 @@ teleport_y_arg = MDB.FloatArgument(
     encoding=MDB.FloatEncoding(bits=32),
 )
 
+teleport_yaw_arg = MDB.FloatArgument(
+    name="yaw",
+    bits=32,
+    minimum=-180.0,
+    maximum=180.0,
+    short_description="Heading about the world z axis, 0 along +x and positive counterclockwise",
+    units="deg",
+    encoding=MDB.FloatEncoding(bits=32),
+)
+
 admin_teleport_rover = MDB.Command(
     system=admin_system,
     name="admin_teleport_rover",
-    arguments=[teleport_x_arg, teleport_y_arg],
+    arguments=[teleport_x_arg, teleport_y_arg, teleport_yaw_arg],
     entries=[
         MDB.FixedValueEntry(
             name="command_name",
@@ -133,6 +143,10 @@ admin_teleport_rover = MDB.Command(
         MDB.ArgumentEntry(
             argument=teleport_y_arg,
             short_description="Y offset argument",
+        ),
+        MDB.ArgumentEntry(
+            argument=teleport_yaw_arg,
+            short_description="Yaw argument",
         ),
     ],
     short_description="[ADMIN] Teleport the rover; (0, 0) returns it to the starting pose (facilitator only)",
