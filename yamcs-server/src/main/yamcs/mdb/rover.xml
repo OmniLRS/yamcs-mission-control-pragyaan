@@ -634,7 +634,7 @@ The first 6 bytes of a Space Packet are known as the
         </EntryList>
       </SequenceContainer>
       <SequenceContainer name="tm_hk" abstract="false" shortDescription="Housekeeping: OBC, mission status, solar panel, radio (APID 100)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="obc_state">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -690,7 +690,7 @@ The first 6 bytes of a Space Packet are known as the
         </BaseContainer>
       </SequenceContainer>
       <SequenceContainer name="tm_motors" abstract="false" shortDescription="Motors (APID 104)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="motor_current">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -716,7 +716,7 @@ The first 6 bytes of a Space Packet are known as the
         </BaseContainer>
       </SequenceContainer>
       <SequenceContainer name="tm_nav" abstract="false" shortDescription="Navigation: ground truth pose and IMU (APID 103)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="pose_ground_truth">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -792,7 +792,7 @@ The first 6 bytes of a Space Packet are known as the
         <BaseContainer containerRef="ccsds_space_packet"/>
       </SequenceContainer>
       <SequenceContainer name="tm_power" abstract="false" shortDescription="Power (APID 101)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="battery_charge">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -863,7 +863,7 @@ The first 6 bytes of a Space Packet are known as the
         </BaseContainer>
       </SequenceContainer>
       <SequenceContainer name="tm_streaming_NavCam_left" abstract="false" shortDescription="NavCam_left streaming telemetry (APID 110)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="camera/NavCam_left/streaming/state">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -904,7 +904,7 @@ The first 6 bytes of a Space Packet are known as the
         </BaseContainer>
       </SequenceContainer>
       <SequenceContainer name="tm_streaming_NavCam_right" abstract="false" shortDescription="NavCam_right streaming telemetry (APID 111)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="camera/NavCam_right/streaming/state">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -945,7 +945,7 @@ The first 6 bytes of a Space Packet are known as the
         </BaseContainer>
       </SequenceContainer>
       <SequenceContainer name="tm_thermal" abstract="false" shortDescription="Thermal (APID 102)">
-        <DefaultRateInStream minimumValue="0.5" basis="perSecond"/>
+        <DefaultRateInStream minimumValue="0.3333333333333333" basis="perSecond"/>
         <EntryList>
           <ParameterRefEntry parameterRef="temperature_front">
             <LocationInContainerInBits referenceLocation="previousEntry">
@@ -1579,6 +1579,76 @@ The first 6 bytes of a Space Packet are known as the
         </TelemetryMetaData>
         <CommandMetaData/>
       </SpaceSystem>
+    </SpaceSystem>
+  </SpaceSystem>
+  <SpaceSystem name="datalink" shortDescription="APIDs of the imagery and CFDP links">
+    <TelemetryMetaData>
+      <ContainerSet>
+        <SequenceContainer name="cfdp" abstract="false" shortDescription="CFDP PDUs of the image file transfers (APID 130)">
+          <EntryList/>
+          <BaseContainer containerRef="../tm_packet">
+            <RestrictionCriteria>
+              <BooleanExpression>
+                <Condition>
+                  <ParameterInstanceRef parameterRef="../ccsds_packet_id/apid" useCalibratedValue="true"/>
+                  <ComparisonOperator>==</ComparisonOperator>
+                  <Value>130</Value>
+                </Condition>
+              </BooleanExpression>
+            </RestrictionCriteria>
+          </BaseContainer>
+        </SequenceContainer>
+      </ContainerSet>
+    </TelemetryMetaData>
+    <CommandMetaData/>
+    <SpaceSystem name="imagery" shortDescription="Streaming image packets">
+      <TelemetryMetaData>
+        <ContainerSet>
+          <SequenceContainer name="images_NavCam_left_streaming" abstract="false" shortDescription="Streaming image fragments of bucket images_NavCam_left_streaming (APID 120)">
+            <EntryList/>
+            <BaseContainer containerRef="../../tm_packet">
+              <RestrictionCriteria>
+                <BooleanExpression>
+                  <Condition>
+                    <ParameterInstanceRef parameterRef="../../ccsds_packet_id/apid" useCalibratedValue="true"/>
+                    <ComparisonOperator>==</ComparisonOperator>
+                    <Value>120</Value>
+                  </Condition>
+                </BooleanExpression>
+              </RestrictionCriteria>
+            </BaseContainer>
+          </SequenceContainer>
+          <SequenceContainer name="images_NavCam_right_streaming" abstract="false" shortDescription="Streaming image fragments of bucket images_NavCam_right_streaming (APID 121)">
+            <EntryList/>
+            <BaseContainer containerRef="../../tm_packet">
+              <RestrictionCriteria>
+                <BooleanExpression>
+                  <Condition>
+                    <ParameterInstanceRef parameterRef="../../ccsds_packet_id/apid" useCalibratedValue="true"/>
+                    <ComparisonOperator>==</ComparisonOperator>
+                    <Value>121</Value>
+                  </Condition>
+                </BooleanExpression>
+              </RestrictionCriteria>
+            </BaseContainer>
+          </SequenceContainer>
+          <SequenceContainer name="images_monitoring" abstract="false" shortDescription="Streaming image fragments of bucket images_monitoring (APID 122)">
+            <EntryList/>
+            <BaseContainer containerRef="../../tm_packet">
+              <RestrictionCriteria>
+                <BooleanExpression>
+                  <Condition>
+                    <ParameterInstanceRef parameterRef="../../ccsds_packet_id/apid" useCalibratedValue="true"/>
+                    <ComparisonOperator>==</ComparisonOperator>
+                    <Value>122</Value>
+                  </Condition>
+                </BooleanExpression>
+              </RestrictionCriteria>
+            </BaseContainer>
+          </SequenceContainer>
+        </ContainerSet>
+      </TelemetryMetaData>
+      <CommandMetaData/>
     </SpaceSystem>
   </SpaceSystem>
   <SpaceSystem name="motor" shortDescription="Motor and drive TMTC">

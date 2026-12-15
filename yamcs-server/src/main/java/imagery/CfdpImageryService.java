@@ -34,7 +34,7 @@ import org.yamcs.protobuf.TransferState;
  * <p>A file stored in a bucket that is not listed (a destination bucket that does not exist lands in the incoming
  * bucket of the CfdpService under its full name) or with an unexpected name, and a failed transfer, are reported as
  * events. The buckets and their metadata space systems are generated into etc/yamcs.workshop.yaml by
- * mdb/generate_mdb_rover.py, from the OmniLRS config.
+ * mdb/generate_mdb_rover.py, from mdb/mission.yaml.
  */
 public class CfdpImageryService extends AbstractYamcsService implements TransferMonitor {
 

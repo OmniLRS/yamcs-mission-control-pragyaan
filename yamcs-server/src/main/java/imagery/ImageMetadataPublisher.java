@@ -21,8 +21,8 @@ import org.yamcs.xtce.Parameter;
 
 /**
  * Sets the metadata parameters of an image stored in a bucket: number, name, url_storage, url_full and
- * url_full_nginx, under the metadata space system of the bucket (OmniLRS camera_naming.meta_path, or the path of
- * a bucket role in the controller yaml). Shared by the services that store the images OmniLRS sends:
+ * url_full_nginx, under the metadata space system of the bucket (mdb/mission.yaml: /Rover/camera/<camera>/<kind> for a camera
+ * bucket, other_image_buckets otherwise). Shared by the services that store the images OmniLRS sends:
  * StreamingImageryService (streaming images) and CfdpImageryService (every other image, over CFDP).
  */
 final class ImageMetadataPublisher {
