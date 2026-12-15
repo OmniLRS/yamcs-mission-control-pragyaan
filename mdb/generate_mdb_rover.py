@@ -1,28 +1,40 @@
+import argparse
+
 import yamcs.pymdb as MDB
 
-from _mdb_cli import write_cfdp_imagery, write_image_buckets, write_mdb, write_streaming_imagery
-from _omnilrs import (
-    load_cameras,
-    load_naming,
-    load_streaming_fields,
-    load_yamcs_mode,
-    load_yamcs_tmtc,
-    omnilrs_root,
-    parse_args,
+from mdb_utils import (
+    BUCKET_PREFIX,
+    CAMERA_COMMAND_TYPE,
+    CAMERA_NAME_ARG,
+    IMAGE_META_FIELDS,
+    camera_system,
+    load_mission,
+    meta_path,
+    streaming_param,
+    write_cfdp_imagery,
+    write_image_buckets,
+    write_link_args,
+    write_mdb,
+    write_streaming_imagery,
 )
 
-args = parse_args("Generate the rover MDB XML from the OmniLRS robot definition.", tm_local_flag=True)
-root = omnilrs_root(args.omnilrs_root)
-naming = load_naming(root)
-cameras = load_cameras(root, args.robot)
-yamcs_tmtc = load_yamcs_tmtc(root, args.controller)
-streaming_fields = load_streaming_fields(root, args.robot)
+parser = argparse.ArgumentParser(description="Generate the rover MDB XML and the image configuration of Yamcs.")
+# TODO: remove this fallback once the telemetry mock sends CCSDS packets
+parser.add_argument(
+    "--tm-local",
+    action="store_true",
+    help="define the rover TM as local parameters set over the HTTP API (tmtc_mock/telemetry/generate_tm.py), "
+    "instead of telemetered parameters decoded from CCSDS packets on the udp-in link (what OmniLRS sends)",
+)
+args = parser.parse_args()
+
+# Cameras, image buckets, APIDs, rates and URLs: mdb/mission.yaml
+mission = load_mission()
 
 # Rover TM reaches Yamcs as CCSDS Space Packets on the udp-in link (see "TM data link" below): the parameters are
 # telemetered, with a data encoding, and decoded from the packet containers.
-# TODO: remove this fallback once the CCSDS TM link is stable.
 # With --tm-local they are local (software-set) parameters instead, without encodings or containers, set over the
-# HTTP API (OmniLRS tm_transport: http, tmtc_mock/telemetry/generate_tm.py).
+# HTTP API by the telemetry mock. OmniLRS refuses such an MDB at startup.
 TM_SOURCE = MDB.DataSource.LOCAL if args.tm_local else MDB.DataSource.TELEMETERED
 
 rover = MDB.System("Rover")
@@ -327,8 +339,8 @@ def add_degree_parameter(source: MDB.AggregateParameter, units: str) -> MDB.Aggr
 orientation_deg = add_degree_parameter(orientation, units="deg")
 gyroscope_deg = add_degree_parameter(gyroscope, units="deg/s")
 
-# Camera telemetry, one space system per robot camera with one child per image kind
-# (paths from OmniLRS camera_naming, cameras from the OmniLRS robot yaml):
+# Camera telemetry, one space system per rover camera with one child per image kind
+# (cameras and paths from mdb/mission.yaml):
 #   /Rover/camera/<camera>/<kind>/{number,name,url_storage,url_full,url_full_nginx}
 #   /Rover/camera/<camera>/streaming/{<streaming telemetry fields>}   (rgba cameras)
 
@@ -336,7 +348,7 @@ KIND_DESCRIPTIONS = {"streaming": "streaming", "oncommand": "on-command", "depth
 
 
 def subsystem_at(parent, path, short_description):
-    """Subsystem of `parent` at the absolute MDB `path` computed by camera_naming."""
+    """Subsystem of `parent` at the absolute MDB `path` (naming rule of mdb_utils.py)."""
     parent_path, name = path.rsplit("/", 1)
     if parent_path != parent.qualified_name:
         raise ValueError(f"{path} is not a direct child of {parent.qualified_name}")
@@ -344,7 +356,7 @@ def subsystem_at(parent, path, short_description):
 
 
 def image_meta_parameter(system, field, captures):
-    """Image metadata parameter `field` (camera_naming.IMAGE_META_FIELDS), e.g. captures="NavCam_left streaming"."""
+    """Image metadata parameter `field` (IMAGE_META_FIELDS), e.g. captures="NavCam_left streaming"."""
     if field == "number":
         return MDB.IntegerParameter(
             system=system,
@@ -369,7 +381,7 @@ def image_meta_parameter(system, field, captures):
 
 
 def streaming_parameter(system, name, camera):
-    """Streaming telemetry parameter of an rgba camera (camera_naming.STREAMING_FIELDS)."""
+    """Streaming telemetry parameter of an rgba camera (mdb/mission.yaml streaming_fields)."""
     if name == "state":
         return MDB.EnumeratedParameter(
             system=system,
@@ -417,27 +429,26 @@ def streaming_parameter(system, name, camera):
     raise ValueError(f"no MDB definition for streaming telemetry field {name!r}")
 
 
-meta_systems = {}  # camera_naming.meta_path -> space system
-streaming_parameters = {}  # rgba camera name -> its streaming telemetry parameters, in STREAMING_FIELDS order
-for camera in cameras:
-    camera_name = camera.name
-    camera_system = subsystem_at(
+meta_systems = {}  # meta_path -> space system
+streaming_parameters = {}  # rgba camera name -> its streaming telemetry parameters, in streaming_fields order
+for camera_name, camera_type in mission.cameras.items():
+    camera_space_system = subsystem_at(
         camera_subsystem,
-        naming.camera_system(camera_name),
-        short_description=f"{camera_name} camera ({', '.join(camera.type)})",
+        camera_system(camera_name),
+        short_description=f"{camera_name} camera ({camera_type})",
     )
-    for kind in naming.camera_kinds(camera):
+    for kind in mission.camera_kinds(camera_name):
         captures = f"{camera_name} {KIND_DESCRIPTIONS[kind]}"
-        path = naming.meta_path(camera_name, kind)
+        path = meta_path(camera_name, kind)
         description = f"{captures} image metadata" + (" and stream telemetry" if kind == "streaming" else "")
-        meta_systems[path] = subsystem_at(camera_system, path, short_description=description)
-        for field in naming.IMAGE_META_FIELDS:
+        meta_systems[path] = subsystem_at(camera_space_system, path, short_description=description)
+        for field in IMAGE_META_FIELDS:
             image_meta_parameter(meta_systems[path], field, captures)
 
-    if camera.has_type("rgba"):
+    if camera_type == "rgba":
         streaming_parameters[camera_name] = []
-        for field in streaming_fields:
-            path, name = naming.streaming_param(camera_name, field).rsplit("/", 1)
+        for field in mission.streaming_fields:
+            path, name = streaming_param(camera_name, field).rsplit("/", 1)
             streaming_parameters[camera_name].append(streaming_parameter(meta_systems[path], name, camera_name))
 
 # Camera APXS image metadata
@@ -704,19 +715,7 @@ current_draw_eps = MDB.FloatParameter(
 # OmniLRS reads these containers from the server MDB at startup and encodes the packets from them, so this section is
 # the single definition of the packet layout. A packet is only sent once all its parameters have a value.
 
-# APID of every packet; streaming packets take STREAMING_APID_BASE + the index of the rgba camera in the robot yaml
-TM_APIDS = {
-    "tm_hk": 100,
-    "tm_power": 101,
-    "tm_thermal": 102,
-    "tm_nav": 103,
-    "tm_motors": 104,
-    "tm_neutron": 105,
-}
-STREAMING_APID_BASE = 110
-
-# Expected time between two packets, for the expiry of the values in Yamcs (OmniLRS sends every tm_transmission)
-TM_RATE = yamcs_tmtc["intervals"]["tm_transmission"]
+# APIDs (apids.tm, apids.streaming_tm) and expected time between two packets (tm_rate): mdb/mission.yaml
 
 
 def add_encoding(data_type):
@@ -768,7 +767,7 @@ if not args.tm_local:
         short_description="OmniLRS rover TM packet: CCSDS primary header and 6-byte generation time",
     )
 
-    def tm_container(name, apid, parameters, short_description, rate=TM_RATE):
+    def tm_container(name, apid, parameters, short_description, rate=mission.tm_rate):
         for parameter in parameters:
             add_encoding(parameter)
         return MDB.Container(
@@ -783,7 +782,7 @@ if not args.tm_local:
 
     tm_container(
         "tm_hk",
-        TM_APIDS["tm_hk"],
+        mission.tm_apids["tm_hk"],
         [
             obc_state,
             obc_cpu_usage,
@@ -798,7 +797,7 @@ if not args.tm_local:
     )
     tm_container(
         "tm_power",
-        TM_APIDS["tm_power"],
+        mission.tm_apids["tm_power"],
         [
             battery_charge,
             battery_voltage,
@@ -816,7 +815,7 @@ if not args.tm_local:
     )
     tm_container(
         "tm_thermal",
-        TM_APIDS["tm_thermal"],
+        mission.tm_apids["tm_thermal"],
         [
             temperature_front,
             temperature_back,
@@ -830,20 +829,45 @@ if not args.tm_local:
     )
     tm_container(
         "tm_nav",
-        TM_APIDS["tm_nav"],
+        mission.tm_apids["tm_nav"],
         [pose_ground_truth, accelerometer, gyroscope, orientation],
         "Navigation: ground truth pose and IMU",
     )
-    tm_container("tm_motors", TM_APIDS["tm_motors"], [motor_current, motor_encoder], "Motors")
+    tm_container("tm_motors", mission.tm_apids["tm_motors"], [motor_current, motor_encoder], "Motors")
     # Only sent while the neutron spectrometer is on: no expected rate, its values do not expire
-    tm_container("tm_neutron", TM_APIDS["tm_neutron"], [neutron_counts], "Neutron spectrometer", rate=None)
-    for index, (camera_name, parameters) in enumerate(streaming_parameters.items()):
+    tm_container("tm_neutron", mission.tm_apids["tm_neutron"], [neutron_counts], "Neutron spectrometer", rate=None)
+    for camera_name, parameters in streaming_parameters.items():
         tm_container(
             f"tm_streaming_{camera_name}",
-            STREAMING_APID_BASE + index,
+            mission.streaming_tm_apids[camera_name],
             parameters,
             f"{camera_name} streaming telemetry",
         )
+
+    # Packets of the other links, declared here so that every APID of the rover is in the MDB: OmniLRS reads them
+    # from the server at startup, as it does the TM packets. The realtime processor never decodes them (they arrive on
+    # their own streams, imagery_realtime and cfdp_tm), so the containers only carry the APID condition.
+    #   /Rover/datalink/imagery/<bucket>   one per image stream (imagery-in link, StreamingImageryService):
+    #                                      CCSDS header, 8-byte imagery header (image number, fragment index,
+    #                                      fragment count), then the fragment
+    #   /Rover/datalink/cfdp               CFDP PDUs (cfdp-in link, CfdpService): CCSDS header, then one PDU
+    datalink_subsystem = MDB.Subsystem(rover, "datalink", short_description="APIDs of the imagery and CFDP links")
+    imagery_subsystem = MDB.Subsystem(datalink_subsystem, "imagery", short_description="Streaming image packets")
+    for apid, bucket, _ in mission.image_streams():
+        MDB.Container(
+            system=imagery_subsystem,
+            name=bucket,
+            base=tm_packet,
+            condition=MDB.eq(ccsds.tm_apid, apid),
+            short_description=f"Streaming image fragments of bucket {bucket} (APID {apid})",
+        )
+    MDB.Container(
+        system=datalink_subsystem,
+        name="cfdp",
+        base=tm_packet,
+        condition=MDB.eq(ccsds.tm_apid, mission.cfdp_apid),
+        short_description=f"CFDP PDUs of the image file transfers (APID {mission.cfdp_apid})",
+    )
 
 ######################
 #### Telecommands ####
@@ -1027,15 +1051,15 @@ drive_turn = MDB.Command(
 
 
 def camera_name_argument(command_name):
-    """camera_name argument: the robot cameras whose type matches the command (camera_naming.cameras_for_command)."""
-    labels = naming.cameras_for_command(cameras, command_name)
+    """camera_name argument: the rover cameras whose type matches the command (mission.cameras_for_command)."""
+    labels = mission.cameras_for_command(command_name)
     if not labels:
-        camera_type = naming.CAMERA_COMMAND_TYPE[command_name]
-        raise ValueError(f"{command_name}: no camera of type {camera_type!r} in the robot yaml")
+        camera_type = CAMERA_COMMAND_TYPE[command_name]
+        raise ValueError(f"{command_name}: no camera of type {camera_type!r} in mdb/mission.yaml")
     return MDB.EnumeratedArgument(
-        name=naming.CAMERA_NAME_ARG,
+        name=CAMERA_NAME_ARG,
         choices=list(enumerate(labels)),
-        short_description=f"Camera ({naming.CAMERA_COMMAND_TYPE[command_name]} cameras of the robot)",
+        short_description=f"Camera ({CAMERA_COMMAND_TYPE[command_name]} cameras of the robot)",
         encoding=MDB.IntegerEncoding(bits=8, scheme=MDB.IntegerEncodingScheme.UNSIGNED)
     )
 
@@ -1334,27 +1358,19 @@ write_mdb(rover, "rover")
 # ==================================
 # Image buckets (etc/yamcs.yaml)
 # ==================================
-# Every bucket OmniLRS sends images to: the cameras' buckets and the role and payload buckets of the controller yaml
-write_image_buckets(
-    [name for name, _ in naming.image_buckets(cameras, yamcs_tmtc)],
-    prefix=naming.BUCKET_PREFIX,
-)
+# Every image bucket of mdb/mission.yaml: the cameras' buckets, then the other ones
+write_image_buckets(list(mission.image_buckets()), prefix=BUCKET_PREFIX)
 
 # ==================================
-# Imagery services (etc/yamcs.workshop.yaml)
+# Imagery services and CFDP link (etc/yamcs.workshop.yaml)
 # ==================================
-# OmniLRS sends the streaming images as CCSDS packets on the imagery-in link, one APID per stream (the streaming images
-# of every rgba camera, then the controller buckets marked `streaming: true`, e.g. the monitoring camera): the
-# StreamingImageryService stores them in the stream's bucket. It sends every other image as a file over CFDP:
-# the CfdpService stores it in its bucket. Both services then set the image metadata parameters of the bucket, with the
-# URLs of the Yamcs server (address and url_full_nginx of the OmniLRS cfg/mode/Yamcs.yaml).
-yamcs_mode = load_yamcs_mode(root)
-url_full = f"http://{yamcs_mode['address']}"
-streaming_imagery = naming.streaming_imagery_apids(cameras, yamcs_tmtc)
-write_streaming_imagery(streaming_imagery, url_full=url_full, url_full_nginx=yamcs_mode["url_full_nginx"])
-streaming_buckets = {bucket for _, _, bucket, _ in streaming_imagery}
+# OmniLRS sends the streaming images as CCSDS packets on the imagery-in link, one APID per stream
+# (apids.image_streams of mdb/mission.yaml): the StreamingImageryService stores them in the stream's bucket. It sends
+# every other image as a file over CFDP: the CfdpService stores it in its bucket. Both services then set the image
+# metadata parameters of the bucket, with the URLs of mdb/mission.yaml.
+write_streaming_imagery(mission.image_streams(), url_full=mission.url_full, url_full_nginx=mission.url_full_nginx)
 write_cfdp_imagery(
-    [(name, path) for name, path in naming.image_buckets(cameras, yamcs_tmtc) if name not in streaming_buckets],
-    url_full=url_full,
-    url_full_nginx=yamcs_mode["url_full_nginx"],
+    list(mission.cfdp_buckets().items()), url_full=mission.url_full, url_full_nginx=mission.url_full_nginx
 )
+# APID of the TC Space Packets carrying the CFDP PDUs back to OmniLRS
+write_link_args("cfdp-out", {"apid": mission.cfdp_apid})

@@ -1,0 +1,58 @@
+# Pragyaan mission: what this Yamcs ground segment expects from the rover.
+#
+# The generators (mdb/generate_mdb_*.py) build the MDB and the generated parts of etc/yamcs.yaml and
+# etc/yamcs.workshop.yaml from this file; the image mocks (tmtc_mock/images) use it too. It is loaded and checked by
+# load_mission() in mdb/mdb_utils.py, which also holds the rule that turns the camera names into MDB paths and bucket
+# names (/Rover/camera/<camera>/<kind>, images_<camera>_<kind>).
+#
+# Nothing is read from OmniLRS: OmniLRS has its own configuration and checks it at startup against the MDB and
+# buckets of this server, listing anything missing. Change a camera, bucket or APID here, regenerate
+# (python mdb/generate_mdb_rover.py), restart Yamcs, and make the matching change in the OmniLRS robot and controller
+# yaml.
+
+# Rover cameras: name -> type. rgba cameras produce streaming and on-command images, depth cameras depth images.
+# The order is the order of the camera_name values of the camera commands.
+cameras:
+  cam_depth: depth
+  NavCam_left: rgba
+  NavCam_right: rgba
+
+# Streaming telemetry of each rgba camera, under /Rover/camera/<camera>/streaming/<field>, in packet order
+streaming_fields: [state, bandwidth, packets_sent, packets_lost, decode_errors]
+
+# Image buckets that are not rover cameras: bucket name -> space system of the metadata of its images
+other_image_buckets:
+  images_lander: /Lander/camera/images_oncommand
+  images_monitoring: /Admin/camera/images_monitoring
+  images_apxs: /Rover/payload/images_apxs
+
+# APIDs of the CCSDS Space Packets from the rover (all distinct, 0-2047)
+apids:
+  # TM packets (udp-in link)
+  tm:
+    tm_hk: 100
+    tm_power: 101
+    tm_thermal: 102
+    tm_nav: 103
+    tm_motors: 104
+    tm_neutron: 105
+  # Streaming telemetry packet of each rgba camera (udp-in link)
+  streaming_tm:
+    NavCam_left: 110
+    NavCam_right: 111
+  # Image streams (imagery-in link): bucket -> APID. Every other image bucket is received as files over CFDP.
+  image_streams:
+    images_NavCam_left_streaming: 120
+    images_NavCam_right_streaming: 121
+    images_monitoring: 122
+  # CFDP PDUs, both directions (cfdp-in and cfdp-out links)
+  cfdp: 130
+
+# Expected time between two TM packets, in seconds. Yamcs uses it to expire the TM values: by default a value expires
+# after 1.9 x tm_rate without a new packet
+tm_rate: 3.0
+
+# Base URLs of the images, used by Grafana for example
+urls:
+  full: "http://localhost:8090"
+  full_nginx: "https://workshop.jaops.com/yamcs"

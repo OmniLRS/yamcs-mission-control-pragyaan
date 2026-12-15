@@ -1,6 +1,6 @@
 import yamcs.pymdb as MDB
 
-from _mdb_cli import write_mdb
+from mdb_utils import write_mdb
 
 lander = MDB.System("Lander")
 

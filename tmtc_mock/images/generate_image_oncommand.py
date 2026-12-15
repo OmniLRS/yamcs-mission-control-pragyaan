@@ -2,7 +2,7 @@ import os
 import socket
 from collections import defaultdict
 from yamcs.client import YamcsClient
-from util_images import create_background_image, create_depth_image, image_size, load_omnilrs, upload_image, publish_image_metadata
+from util_images import IMAGE_SIZES, bucket_name, create_background_image, create_depth_image, meta_path, mission, upload_image, publish_image_metadata
 
 # Configuration constants
 YAMCS_HOST = "localhost:8090"
@@ -16,13 +16,11 @@ LANDER_BACKGROUND_IMG = os.path.join(SCRIPT_DIR, 'lander_cam.png')
 TC_RECEIVE_ADDRESS = '127.0.0.1'
 TC_RECEIVE_PORT    = 10025
 
-# Cameras and buckets from OmniLRS: robot cameras via camera_naming, lander and APXS buckets from the controller yaml,
-# images at the resolution OmniLRS snaps each kind at
-naming, cameras, yamcs_tmtc, kind_resolution = load_omnilrs()
-LANDER_BUCKET = yamcs_tmtc["images"]["buckets"]["lander"]
-LANDER_WIDTH, LANDER_HEIGHT = yamcs_tmtc["lander_camera"]["resolution"]
-APXS_BUCKET = yamcs_tmtc["payload"]["apxs"]["bucket"]
-APXS_WIDTH, APXS_HEIGHT = yamcs_tmtc["payload"]["apxs"]["resolution"]
+# Cameras and buckets from mdb/mission.yaml
+LANDER_BUCKET = {"name": "images_lander", "path": mission.other_image_buckets["images_lander"]}
+LANDER_WIDTH, LANDER_HEIGHT = IMAGE_SIZES["lander"]
+APXS_BUCKET = {"name": "images_apxs", "path": mission.other_image_buckets["images_apxs"]}
+APXS_WIDTH, APXS_HEIGHT = IMAGE_SIZES["apxs"]
 
 
 def detect_command(data):
@@ -40,25 +38,25 @@ def detect_command(data):
 
 def camera_arg(cmd_name, data, cmd_name_len):
     """Camera selected by the camera_name argument (first byte after the command name), None if out of range."""
-    allowed = naming.cameras_for_command(cameras, cmd_name.decode())
+    allowed = mission.cameras_for_command(cmd_name.decode())
     value = data[cmd_name_len]
     if value >= len(allowed):
         print(f"Error: {cmd_name.decode()} camera_name value {value} is not one of {allowed} "
-              "(MDB generated from another OmniLRS checkout than OMNILRS_ROOT?)")
+              "(MDB generated from another mdb/mission.yaml?)")
         return None
     return allowed[value]
 
 
 def upload_camera_image(processor, storage, camera, kind, seq, text, image_name, depth=False):
-    width, height = image_size(cameras, kind_resolution, camera, kind)
+    width, height = IMAGE_SIZES[kind]
     font_size = height // 15
-    bucket = naming.bucket_name(camera, kind)
+    bucket = bucket_name(camera, kind)
     if depth:
         img, fill = create_depth_image(width, height), (0, 0, 0, 255)
     else:
         img, fill = create_background_image(BACKGROUND_IMG, width, height), 'black'
     upload_image(storage, img, text, font_size, width, height, bucket, image_name, fill=fill)
-    publish_image_metadata(processor, YAMCS_HOST, naming.meta_path(camera, kind), bucket, seq, image_name)
+    publish_image_metadata(processor, YAMCS_HOST, meta_path(camera, kind), bucket, seq, image_name)
 
 
 def seed_apxs_image(processor, storage):
