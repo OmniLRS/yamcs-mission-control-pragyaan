@@ -100,6 +100,97 @@ admin_inject_fault = MDB.Command(
     short_description="[ADMIN] Inject a system fault (facilitator only)",
 )
 
+teleport_x_arg = MDB.FloatArgument(
+    name="x",
+    bits=32,
+    short_description="X offset from the lander along the world axis",
+    units="m",
+    encoding=MDB.FloatEncoding(bits=32),
+)
+
+teleport_y_arg = MDB.FloatArgument(
+    name="y",
+    bits=32,
+    short_description="Y offset from the lander along the world axis",
+    units="m",
+    encoding=MDB.FloatEncoding(bits=32),
+)
+
+teleport_yaw_arg = MDB.FloatArgument(
+    name="yaw",
+    bits=32,
+    minimum=-180.0,
+    maximum=180.0,
+    short_description="Heading about the world z axis, 0 along +x and positive counterclockwise",
+    units="deg",
+    encoding=MDB.FloatEncoding(bits=32),
+)
+
+admin_teleport_rover = MDB.Command(
+    system=admin_system,
+    name="admin_teleport_rover",
+    arguments=[teleport_x_arg, teleport_y_arg, teleport_yaw_arg],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_teleport_rover",
+            short_description="Command name identifier",
+        ),
+        MDB.ArgumentEntry(
+            argument=teleport_x_arg,
+            short_description="X offset argument",
+        ),
+        MDB.ArgumentEntry(
+            argument=teleport_y_arg,
+            short_description="Y offset argument",
+        ),
+        MDB.ArgumentEntry(
+            argument=teleport_yaw_arg,
+            short_description="Yaw argument",
+        ),
+    ],
+    short_description="[ADMIN] Teleport the rover; (0, 0) returns it to the starting pose (facilitator only)",
+)
+
+admin_reset_demo = MDB.Command(
+    system=admin_system,
+    name="admin_reset_demo",
+    arguments=[],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_reset_demo",
+            short_description="Command name identifier",
+        ),
+    ],
+    short_description="[ADMIN] Reset the Pragyaan demo and keep mission history (facilitator only)",
+)
+
+simulation_action_arg = MDB.EnumeratedArgument(
+    name="action",
+    choices=[(0, "PAUSE"), (1, "RESUME")],
+    short_description="PAUSE freezes the simulation time, RESUME continues from where it was paused",
+    encoding=MDB.IntegerEncoding(bits=8, scheme=MDB.IntegerEncodingScheme.UNSIGNED),
+)
+
+admin_control_simulation = MDB.Command(
+    system=admin_system,
+    name="admin_control_simulation",
+    arguments=[simulation_action_arg],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_control_simulation",
+            short_description="Command name identifier",
+        ),
+        MDB.ArgumentEntry(
+            argument=simulation_action_arg,
+            short_description="Simulation action argument",
+        ),
+    ],
+    short_description="[ADMIN] Pause or resume the simulation (facilitator only)",
+)
+
 battery_percentage_arg = MDB.IntegerArgument(
     name="battery_percentage",
     signed=False,
