@@ -7,6 +7,13 @@ See https://docs.yamcs.org/pymdb/
   <TelemetryMetaData/>
   <CommandMetaData>
     <ArgumentTypeSet>
+      <EnumeratedArgumentType name="admin_control_simulation__action">
+        <IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+        <EnumerationList>
+          <Enumeration value="0" label="PAUSE"/>
+          <Enumeration value="1" label="RESUME"/>
+        </EnumerationList>
+      </EnumeratedArgumentType>
       <IntegerArgumentType name="admin_set_battery_percentage__battery_percentage" signed="false" sizeInBits="8">
         <UnitSet>
           <Unit form="calibrated">%</Unit>
@@ -42,6 +49,27 @@ See https://docs.yamcs.org/pymdb/
       </BooleanArgumentType>
     </ArgumentTypeSet>
     <MetaCommandSet>
+      <MetaCommand name="admin_control_simulation" abstract="false" shortDescription="[ADMIN] Pause or resume the simulation (facilitator only)">
+        <ArgumentList>
+          <Argument name="action" argumentTypeRef="admin_control_simulation__action" shortDescription="PAUSE freezes the simulation time, RESUME continues from where it was paused"/>
+        </ArgumentList>
+        <CommandContainer name="admin_control_simulation">
+          <EntryList>
+            <FixedValueEntry binaryValue="61646d696e5f636f6e74726f6c5f73696d756c6174696f6e" sizeInBits="192" name="command_name" shortDescription="Command name identifier">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </FixedValueEntry>
+            <ArgumentRefEntry argumentRef="action" shortDescription="Simulation action argument">
+              <LocationInContainerInBits referenceLocation="previousEntry">
+                <FixedValue>0</FixedValue>
+              </LocationInContainerInBits>
+            </ArgumentRefEntry>
+          </EntryList>
+        </CommandContainer>
+        <DefaultSignificance consequenceLevel="normal"/>
+        <VerifierSet/>
+      </MetaCommand>
       <MetaCommand name="admin_inject_fault" abstract="false" shortDescription="[ADMIN] Inject a system fault (facilitator only)">
         <CommandContainer name="admin_inject_fault">
           <EntryList>

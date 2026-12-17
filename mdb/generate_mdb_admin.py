@@ -166,6 +166,31 @@ admin_reset_demo = MDB.Command(
     short_description="[ADMIN] Reset the Pragyaan demo and keep mission history (facilitator only)",
 )
 
+simulation_action_arg = MDB.EnumeratedArgument(
+    name="action",
+    choices=[(0, "PAUSE"), (1, "RESUME")],
+    short_description="PAUSE freezes the simulation time, RESUME continues from where it was paused",
+    encoding=MDB.IntegerEncoding(bits=8, scheme=MDB.IntegerEncodingScheme.UNSIGNED),
+)
+
+admin_control_simulation = MDB.Command(
+    system=admin_system,
+    name="admin_control_simulation",
+    arguments=[simulation_action_arg],
+    entries=[
+        MDB.FixedValueEntry(
+            name="command_name",
+            binary=b"admin_control_simulation",
+            short_description="Command name identifier",
+        ),
+        MDB.ArgumentEntry(
+            argument=simulation_action_arg,
+            short_description="Simulation action argument",
+        ),
+    ],
+    short_description="[ADMIN] Pause or resume the simulation (facilitator only)",
+)
+
 battery_percentage_arg = MDB.IntegerArgument(
     name="battery_percentage",
     signed=False,
